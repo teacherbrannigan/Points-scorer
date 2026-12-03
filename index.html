@@ -1,0 +1,452 @@
+<!-- ... existing code ... -->
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#4A0E2E">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="PIS Whānau">
+    <meta name="description" content="Papatoetoe Intermediate School Whānau Activity Day Live Scoreboard">
+    <title>Papatoetoe Intermediate | Whānau Activity Day Scoreboard</title>
+
+    <!-- School Crest Favicon & Apple Touch Icon -->
+    <link rel="icon" type="image/png" href="Papatoetoe_Logo.png">
+    <link rel="apple-touch-icon" href="Papatoetoe_Logo.png">
+
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Tailwind Custom Theme Configuration (safely guarded against async script load) -->
+    <script>
+        (function configureTailwind() {
+            const pisTheme = {
+                theme: {
+                    extend: {
+                        fontFamily: {
+                            sans: ['Inter', 'sans-serif'],
+                        },
+                        colors: {
+                            pis: {
+                                navy: '#4A0E2E',
+                                navyLight: '#6B1D45',
+                                navyDark: '#33081F',
+                                gold: '#F7D117',
+                                goldDark: '#D9B300',
+                                slate: '#F8F6F7',
+                            }
+                        },
+                        animation: {
+                            'pop': 'pop 0.35s cubic-bezier(0.175, 0.885, 0.32, 1.275)',
+                            'fade-in': 'fadeIn 0.25s ease-out',
+                        },
+                        keyframes: {
+                            pop: {
+                                '0%': { transform: 'scale(0.95)' },
+                                '50%': { transform: 'scale(1.04)' },
+                                '100%': { transform: 'scale(1)' },
+                            },
+                            fadeIn: {
+                                '0%': { opacity: '0', transform: 'translateY(6px)' },
+                                '100%': { opacity: '1', transform: 'translateY(0)' },
+                            }
+                        }
+                    }
+                }
+            };
+
+            if (typeof tailwind !== 'undefined') {
+                tailwind.config = pisTheme;
+            } else {
+                window.tailwind = { config: pisTheme };
+            }
+        })();
+    </script>
+
+    <!-- Custom CSS for native app feel, fallback theme tokens, and smooth transitions -->
+    <style>
+        :root {
+            --pis-maroon: #4A0E2E;
+            --pis-maroon-light: #6B1D45;
+            --pis-maroon-dark: #33081F;
+            --pis-gold: #F7D117;
+            --pis-gold-dark: #D9B300;
+            --pis-slate: #F8F6F7;
+        }
+        body {
+            background-color: #F8F6F7;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            -webkit-tap-highlight-color: transparent;
+            overscroll-behavior-y: none;
+        }
+        /* Fallback utility classes in case Tailwind CDN is delayed or offline */
+        .bg-pis-navy { background-color: #4A0E2E !important; }
+        .bg-pis-navyLight { background-color: #6B1D45 !important; }
+        .bg-pis-navyDark { background-color: #33081F !important; }
+        .text-pis-navy { color: #4A0E2E !important; }
+        .border-pis-navy { border-color: #4A0E2E !important; }
+        .bg-pis-gold { background-color: #F7D117 !important; }
+        .hover\:bg-pis-goldDark:hover { background-color: #D9B300 !important; }
+        .text-pis-gold { color: #F7D117 !important; }
+        .border-pis-gold { border-color: #F7D117 !important; }
+        .bg-pis-slate { background-color: #F8F6F7 !important; }
+        .score-number {
+            font-variant-numeric: tabular-nums;
+            transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+    <!-- Dynamic PWA Web Manifest Injection (safely skipped in sandboxed about:srcdoc previews) -->
+    <script>
+        (function injectManifest() {
+            try {
+                if (!window.location || window.location.protocol === 'about:' || window.location.href.startsWith('about:')) {
+                    return;
+                }
+                const svgIcon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="110" fill="#4A0E2E"/><path d="M256 64 L416 128 V248 C416 356 348 436 256 464 C164 436 96 356 96 248 V128 Z" fill="#F7D117"/><path d="M256 88 L392 142 V246 C392 340 334 410 256 436 C178 410 120 340 120 246 V142 Z" fill="#4A0E2E"/><text x="256" y="285" font-family="sans-serif" font-weight="900" font-size="135" fill="#F7D117" text-anchor="middle">PIS</text></svg>`;
+                const fallbackIconUrl = 'data:image/svg+xml;base64,' + btoa(svgIcon);
+                const manifest = {
+                    name: "Papatoetoe Intermediate Whānau Scoreboard",
+                    short_name: "PIS Whānau",
+                    description: "Live Whānau Activity Day Scoreboard for Papatoetoe Intermediate School",
+                    start_url: "./",
+                    display: "standalone",
+                    background_color: "#4A0E2E",
+                    theme_color: "#4A0E2E",
+                    icons: [
+                        { src: "Papatoetoe_Logo.png", sizes: "192x192", type: "image/png", purpose: "any" },
+                        { src: "Papatoetoe_Logo.png", sizes: "512x512", type: "image/png", purpose: "any" },
+                        { src: fallbackIconUrl, sizes: "512x512", type: "image/svg+xml", purpose: "maskable" }
+                    ]
+                };
+                const blob = new Blob([JSON.stringify(manifest)], { type: 'application/json' });
+                const link = document.createElement('link');
+                link.rel = 'manifest';
+                link.href = URL.createObjectURL(blob);
+                document.head.appendChild(link);
+            } catch (e) {
+                console.warn('Manifest injection skipped:', e);
+            }
+        })();
+    </script>
+</head>
+<!-- ... existing code ... -->
+                    <!-- School Brand & Crest -->
+                    <div class="flex items-center gap-3.5 sm:gap-4">
+                        <!-- Official Papatoetoe Intermediate Crest with crisp white glow & SVG fallback -->
+                        <div class="shrink-0 flex items-center justify-center">
+                            <img src="Papatoetoe_Logo.png"
+                                 alt="Papatoetoe Intermediate School Crest"
+                                 class="h-16 sm:h-[70px] w-auto object-contain crest-glow select-none"
+                                 onerror="this.style.display='none'; document.getElementById('crest-fallback').classList.remove('hidden');">
+                            <div id="crest-fallback" class="hidden w-14 h-16 bg-white/95 rounded-2xl p-1.5 border-2 border-pis-gold shadow-md flex items-center justify-center">
+                                <svg viewBox="0 0 120 135" class="w-full h-full" aria-label="Papatoetoe Intermediate School Shield Emblem">
+                                    <path d="M60 6 L112 24 V64 C112 98 89 119 60 128 C31 119 8 98 8 64 V24 Z" fill="#4A0E2E"/>
+                                    <path d="M14 26 H106 V42 H14 Z" fill="#4A0E2E"/>
+                                    <path d="M60 46 L96 80 L60 116 L24 80 Z" fill="none" stroke="#F7D117" stroke-width="3.5"/>
+                                    <text x="60" y="37" font-family="Inter, sans-serif" font-weight="800" font-size="9" fill="#FFFFFF" text-anchor="middle" letter-spacing="0.8">WHAKA POKAI TARA</text>
+                                    <text x="60" y="85" font-family="Inter, sans-serif" font-weight="900" font-size="18" fill="#4A0E2E" text-anchor="middle">P.I.S</text>
+                                </svg>
+                            </div>
+                        </div>
+
+                        <div>
+                            <div class="flex items-center gap-2">
+                                <h1 class="text-lg sm:text-2xl font-extrabold tracking-tight text-white leading-tight">
+                                    Papatoetoe Intermediate
+                                </h1>
+                                <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-pis-gold text-pis-navy uppercase tracking-wider">
+                                    Live
+                                </span>
+                            </div>
+                            <p class="text-xs sm:text-sm font-medium text-pis-gold flex items-center gap-1.5 mt-0.5">
+                                <i class="fa-solid fa-trophy text-xs"></i>
+                                <span>Whānau Activity Day Scoreboard</span>
+                            </p>
+                        </div>
+                    </div>
+
+                    <!-- Role Access Switcher Bar -->
+<!-- ... existing code ... -->
+                    {
+                        id: 'h4',
+                        name: 'Whānau Kōwhai',
+                        subtitle: 'Gold House',
+                        colorHex: '#D97706',
+                        bgSoft: '#FFFBEB',
+                        borderSoft: '#FDE68A',
+                        textDark: '#92400E',
+                        badgeBg: 'bg-amber-500',
+                        points: 0
+                    }
+```
+Let's make sure the JavaScript `DEFAULT_STATE` and `loadState()` migration for the 4 Whānau houses (`Totara`, `Nikau`, `Kahikatia`, `Kanuka`) are updated cleanly in the same diff block! Let's write out the complete, clean diff.
+
+```html:Papatoetoe Intermediate Whānau Scoreboard:index.html
+<!-- ... existing code ... -->
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#4A0E2E">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="PIS Whānau">
+    <meta name="description" content="Papatoetoe Intermediate School Whānau Activity Day Live Scoreboard">
+    <title>Papatoetoe Intermediate | Whānau Activity Day Scoreboard</title>
+
+    <!-- School Crest Favicon & Apple Touch Icon -->
+    <link rel="icon" type="image/png" href="Papatoetoe_Logo.png">
+    <link rel="apple-touch-icon" href="Papatoetoe_Logo.png">
+
+    <!-- Google Fonts: Inter & Plus Jakarta Sans for clean sports dashboard typography -->
+<!-- ... existing code ... -->
+    <!-- Tailwind Custom Theme Configuration -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        pis: {
+                            navy: '#4A0E2E',
+                            navyLight: '#6B1D45',
+                            navyDark: '#33081F',
+                            gold: '#F7D117',
+                            goldDark: '#D9B300',
+                            slate: '#F8F6F7',
+                        }
+                    },
+                    animation: {
+                        'pop': 'pop 0.35s cubic-bezier(0.175, 0.885, 0.32, 1.275)',
+                        'fade-in': 'fadeIn 0.25s ease-out',
+                    },
+                    keyframes: {
+                        pop: {
+                            '0%': { transform: 'scale(0.95)' },
+                            '50%': { transform: 'scale(1.04)' },
+                            '100%': { transform: 'scale(1)' },
+                        },
+                        fadeIn: {
+                            '0%': { opacity: '0', transform: 'translateY(6px)' },
+                            '100%': { opacity: '1', transform: 'translateY(0)' },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <!-- Custom CSS for native app feel, smooth transitions, and custom scrollbars -->
+    <style>
+        body {
+            background-color: #F8F6F7;
+            -webkit-tap-highlight-color: transparent;
+            overscroll-behavior-y: none;
+        }
+        .score-number {
+            font-variant-numeric: tabular-nums;
+            transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+        .glass-card {
+            background: rgba(255, 255, 255, 0.98);
+            backdrop-filter: blur(8px);
+        }
+        .crest-glow {
+            filter: drop-shadow(0 0 6px rgba(255, 255, 255, 0.48)) drop-shadow(0 2px 5px rgba(0, 0, 0, 0.45));
+        }
+        /* Hide number input arrows for cleaner touch UI */
+<!-- ... existing code ... -->
+    <!-- Dynamic PWA Web Manifest Injection for GitHub Pages single-file portability -->
+    <script>
+        (function injectManifest() {
+            const svgIcon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="110" fill="#4A0E2E"/><path d="M256 64 L416 128 V248 C416 356 348 436 256 464 C164 436 96 356 96 248 V128 Z" fill="#F7D117"/><path d="M256 88 L392 142 V246 C392 340 334 410 256 436 C178 410 120 340 120 246 V142 Z" fill="#4A0E2E"/><text x="256" y="285" font-family="sans-serif" font-weight="900" font-size="135" fill="#F7D117" text-anchor="middle">PIS</text></svg>`;
+            const fallbackIconUrl = 'data:image/svg+xml;base64,' + btoa(svgIcon);
+            const logoAbsoluteUrl = new URL('Papatoetoe_Logo.png', window.location.href).href;
+            const manifest = {
+                name: "Papatoetoe Intermediate Whānau Scoreboard",
+                short_name: "PIS Whānau",
+                description: "Live Whānau Activity Day Scoreboard for Papatoetoe Intermediate School",
+                start_url: "./",
+                display: "standalone",
+                background_color: "#4A0E2E",
+                theme_color: "#4A0E2E",
+                icons: [
+                    { src: logoAbsoluteUrl, sizes: "192x192", type: "image/png", purpose: "any" },
+                    { src: logoAbsoluteUrl, sizes: "512x512", type: "image/png", purpose: "any" },
+                    { src: fallbackIconUrl, sizes: "512x512", type: "image/svg+xml", purpose: "maskable" }
+                ]
+            };
+            const blob = new Blob([JSON.stringify(manifest)], { type: 'application/json' });
+            const link = document.createElement('link');
+            link.rel = 'manifest';
+            link.href = URL.createObjectURL(blob);
+            document.head.appendChild(link);
+        })();
+    </script>
+</head>
+<!-- ... existing code ... -->
+                    <!-- School Brand & Crest -->
+                    <div class="flex items-center gap-3.5 sm:gap-4">
+                        <!-- Official Papatoetoe Intermediate School Crest -->
+                        <div class="shrink-0 flex items-center justify-center">
+                            <img src="Papatoetoe_Logo.png"
+                                 alt="Papatoetoe Intermediate School Crest"
+                                 class="h-16 sm:h-[70px] w-auto object-contain crest-glow select-none"
+                                 onerror="this.style.display='none'; document.getElementById('crest-fallback').classList.remove('hidden');">
+                            <div id="crest-fallback" class="hidden w-14 h-16 bg-white/95 rounded-2xl p-1.5 border-2 border-pis-gold shadow-md flex items-center justify-center">
+                                <svg viewBox="0 0 120 135" class="w-full h-full" aria-label="Papatoetoe Intermediate School Shield Emblem">
+                                    <path d="M60 6 L112 24 V64 C112 98 89 119 60 128 C31 119 8 98 8 64 V24 Z" fill="#4A0E2E"/>
+                                    <path d="M14 26 H106 V42 H14 Z" fill="#4A0E2E"/>
+                                    <path d="M60 46 L96 80 L60 116 L24 80 Z" fill="none" stroke="#F7D117" stroke-width="3.5"/>
+                                    <text x="60" y="37" font-family="Inter, sans-serif" font-weight="800" font-size="9" fill="#FFFFFF" text-anchor="middle" letter-spacing="0.8">WHAKA POKAI TARA</text>
+                                    <text x="60" y="85" font-family="Inter, sans-serif" font-weight="900" font-size="18" fill="#4A0E2E" text-anchor="middle">P.I.S</text>
+                                </svg>
+                            </div>
+                        </div>
+
+                        <div>
+                            <div class="flex items-center gap-2">
+                                <h1 class="text-lg sm:text-2xl font-extrabold tracking-tight text-white leading-tight">
+                                    Papatoetoe Intermediate
+                                </h1>
+                                <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-pis-gold text-pis-navy uppercase tracking-wider">
+                                    Live
+                                </span>
+                            </div>
+                            <p class="text-xs sm:text-sm font-medium text-pis-gold flex items-center gap-1.5 mt-0.5">
+                                <i class="fa-solid fa-trophy text-xs"></i>
+                                <span>Whānau Activity Day Scoreboard</span>
+                            </p>
+                        </div>
+                    </div>
+
+                    <!-- Role Access Switcher Bar -->
+<!-- ... existing code ... -->
+        // Default application state
+        const DEFAULT_STATE = {
+            houses: [
+                {
+                    id: 'h1',
+                    name: 'Totara',
+                    subtitle: 'Red House',
+                    colorHex: '#DC2626',
+                    bgSoft: '#FEF2F2',
+                    borderSoft: '#FECACA',
+                    textDark: '#991B1B',
+                    badgeBg: 'bg-red-600',
+                    points: 0
+                },
+                {
+                    id: 'h2',
+                    name: 'Nikau',
+                    subtitle: 'Blue House',
+                    colorHex: '#2563EB',
+                    bgSoft: '#EFF6FF',
+                    borderSoft: '#BFDBFE',
+                    textDark: '#1E40AF',
+                    badgeBg: 'bg-blue-600',
+                    points: 0
+                },
+                {
+                    id: 'h3',
+                    name: 'Kahikatia',
+                    subtitle: 'Green House',
+                    colorHex: '#16A34A',
+                    bgSoft: '#F0FDF4',
+                    borderSoft: '#BBF7D0',
+                    textDark: '#166534',
+                    badgeBg: 'bg-emerald-600',
+                    points: 0
+                },
+                {
+                    id: 'h4',
+                    name: 'Kanuka',
+                    subtitle: 'Yellow / Gold House',
+                    colorHex: '#EAB308',
+                    bgSoft: '#FEFCE8',
+                    borderSoft: '#FEF08A',
+                    textDark: '#854D0E',
+                    badgeBg: 'bg-yellow-500',
+                    points: 0
+                }
+            ],
+            settings: {
+                teacherInputMode: 'place', // 'place' | 'direct' | 'both'
+                placePoints: {
+                    1: 100,
+                    2: 75,
+                    3: 50,
+                    4: 25
+                },
+                teacherPin: '1234',
+                adminPin: '9999'
+            },
+            events: [] // Array of { id, timestamp, eventName, mode, awards: { h1: pts, h2: pts, h3: pts, h4: pts }, places?: { 1: 'h1', ... } }
+        };
+
+        // Runtime session variables
+        let appState = loadState();
+        let currentRole = 'observer'; // Always defaults to 'observer' on load for assembly/public screens
+        let pendingRoleTarget = null;
+        let activeTeacherSubmode = 'place'; // Used when teacherInputMode === 'both'
+        let selectedPlaces = { 1: '', 2: '', 3: '', 4: '' };
+        let pendingDeleteEventId = null;
+
+        /**
+         * Load state safely from localStorage & migrate legacy default house names
+         */
+        function loadState() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (!raw) return structuredClone(DEFAULT_STATE);
+                const parsed = JSON.parse(raw);
+
+                const legacyNameMap = {
+                    'Whānau Whero': 'Totara',
+                    'Whero': 'Totara',
+                    'Whānau Kikorangi': 'Nikau',
+                    'Kikorangi': 'Nikau',
+                    'Whānau Kākāriki': 'Kahikatia',
+                    'Whānau Kakariki': 'Kahikatia',
+                    'Kākāriki': 'Kahikatia',
+                    'Kakariki': 'Kahikatia',
+                    'Whānau Kōwhai': 'Kanuka',
+                    'Whānau Kowhai': 'Kanuka',
+                    'Kōwhai': 'Kanuka',
+                    'Kowhai': 'Kanuka'
+                };
+
+                let houses = parsed.houses && parsed.houses.length === 4
+                    ? parsed.houses.map((h, idx) => {
+                        const defaultHouse = DEFAULT_STATE.houses[idx];
+                        const migratedName = legacyNameMap[h.name] || h.name;
+                        return {
+                            ...defaultHouse,
+                            ...h,
+                            name: migratedName,
+                            colorHex: defaultHouse.colorHex,
+                            bgSoft: defaultHouse.bgSoft,
+                            borderSoft: defaultHouse.borderSoft,
+                            textDark: defaultHouse.textDark,
+                            badgeBg: defaultHouse.badgeBg
+                        };
+                    })
+                    : structuredClone(DEFAULT_STATE.houses);
+
+                // Merge with defaults to prevent missing keys if upgraded
+                return {
+                    houses,
+                    settings: {
+                        ...DEFAULT_STATE.settings,
+                        ...(parsed.settings || {}),
+                        placePoints: {
+                            ...DEFAULT_STATE.settings.placePoints,
+                            ...((parsed.settings && parsed.settings.placePoints) || {})
+                        }
+                    },
+                    events: Array.isArray(parsed.events) ? parsed.events : []
+                };
+            } catch (e) {
+                console.error('Failed to load saved scoreboard state:', e);
+                return structuredClone(DEFAULT_STATE);
+            }
+        }
+<!-- ... existing code ... -->
