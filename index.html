@@ -389,6 +389,7 @@
         input[type="text"],
         input[type="number"],
         input[type="password"],
+        input[type="url"],
         select {
             width: 100%;
             padding: 11px 13px;
@@ -467,31 +468,6 @@
             font-size: 0.8rem;
             min-height: 34px;
             border-radius: 9px;
-        }
-
-        /* Mode Toggle Tabs */
-        .sub-tabs {
-            display: inline-flex;
-            background: #F1ECEE;
-            padding: 4px;
-            border-radius: 11px;
-            gap: 4px;
-        }
-
-        .sub-tab {
-            border: none;
-            background: transparent;
-            padding: 7px 14px;
-            border-radius: 8px;
-            font-size: 0.82rem;
-            font-weight: 700;
-            color: var(--muted);
-            cursor: pointer;
-        }
-
-        .sub-tab.active {
-            background: var(--maroon);
-            color: #FFFFFF;
         }
 
         /* Place Cards */
@@ -688,10 +664,6 @@
                         <h2 class="panel-title">Record Activity Results</h2>
                         <p id="teacher-mode-hint" style="font-size: 0.82rem; color: var(--muted);">Enter the activity name and award points to each Whānau.</p>
                     </div>
-                    <div id="teacher-submode-switcher" class="sub-tabs hidden">
-                        <button type="button" id="tab-place" class="sub-tab active" onclick="setTeacherSubmode('place')">Place System (1st–4th)</button>
-                        <button type="button" id="tab-direct" class="sub-tab" onclick="setTeacherSubmode('direct')">Direct Points</button>
-                    </div>
                 </div>
 
                 <form id="score-entry-form" onsubmit="handleScoreSubmit(event)">
@@ -732,10 +704,6 @@
                     <button type="button" class="btn btn-danger btn-sm" onclick="openClearAllModal()">Clear All Points</button>
                 </div>
 
-                <!-- Submission Rules & Direct Points Limit -->
-                <div class="form-grid" style="margin-bottom: 16px;">
-                    <div class="field">
-                        <label for="admin-submission-rule">Activity Submission Mode</label>
                 <!-- Submission Rules & PIN Settings -->
                 <div class="form-grid" style="margin-bottom: 16px;">
                     <div class="field">
@@ -752,15 +720,15 @@
                     </div>
                 </div>
 
-                <!-- Admin PIN Setting -->
+                <!-- Admin PIN & Cloud Sync Setting -->
                 <div class="form-grid" style="margin-bottom: 16px;">
                     <div class="field">
                         <label for="admin-master-pin">Admin PIN</label>
                         <input type="text" id="admin-master-pin" maxlength="8" placeholder="9999">
                     </div>
                     <div class="field">
-                        <label>Multi-Device Live Sync (GitHub Pages)</label>
-                        <button type="button" class="btn btn-outline" onclick="openCloudSetupModal()">Configure Live Sync Connection</button>
+                        <label>Google Sheets / Multi-Device Sync</label>
+                        <button type="button" class="btn btn-outline" onclick="openCloudSetupModal()">Configure Google Sheet URL</button>
                     </div>
                 </div>
 
@@ -869,27 +837,22 @@
         </div>
     </div>
 
-    <!-- Live Multi-Device Cloud Setup Modal (For GitHub Pages Hosting) -->
+    <!-- Google Sheets Live Sync Modal -->
     <div id="cloud-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="cloud-modal-title">
         <div class="modal-box" style="max-width: 520px;">
-            <h3 id="cloud-modal-title" style="font-size: 1.15rem; font-weight: 800; color: var(--maroon); margin-bottom: 6px;">Connect Live Multi-Device Sync</h3>
+            <h3 id="cloud-modal-title" style="font-size: 1.15rem; font-weight: 800; color: var(--maroon); margin-bottom: 6px;">Google Sheet Live Sync URL</h3>
             <p style="font-size: 0.83rem; color: var(--muted); margin-bottom: 10px;">
-                GitHub Pages hosts static files, so to let every teacher's phone update one shared scoreboard live, paste your free Google Firebase Web App config below (or paste it into <code>GITHUB_FIREBASE_CONFIG</code> in <code>index.html</code> so every visitor connects automatically).
+                Your scoreboard is pre-configured with your Google Apps Script Web App URL. You can test or update the URL for this session below.
             </p>
-            <ol style="font-size: 0.8rem; color: var(--text); margin: 0 0 12px 18px; line-height: 1.5;">
-                <li>Go to <strong>console.firebase.google.com</strong> &rarr; Create a free project.</li>
-                <li>Enable <strong>Authentication &rarr; Anonymous</strong> and <strong>Firestore Database</strong> (Test mode).</li>
-                <li>In <strong>Project Settings &rarr; Your Apps (&lt;/&gt; Web)</strong>, copy the <code>firebaseConfig</code> object and paste it below.</li>
-            </ol>
-            <form onsubmit="saveCloudConfigFromModal(event)">
+            <form onsubmit="saveGoogleSheetUrlFromModal(event)">
                 <div class="field" style="margin-bottom: 12px;">
-                    <label for="cloud-config-textarea">Paste <code>firebaseConfig</code> JSON or JS snippet</label>
-                    <textarea id="cloud-config-textarea" rows="6" style="width: 100%; padding: 10px; border: 2px solid var(--border); border-radius: 11px; font-family: monospace; font-size: 0.8rem;" placeholder='{&#10;  "apiKey": "AIza...",&#10;  "authDomain": "your-school.firebaseapp.com",&#10;  "projectId": "your-school",&#10;  "storageBucket": "your-school.appspot.com",&#10;  "messagingSenderId": "123456",&#10;  "appId": "1:123456:web:abc"&#10;}'></textarea>
-                    <span id="cloud-config-error" class="hidden" style="color: #DC2626; font-size: 0.78rem; font-weight: 700;">Could not read config. Make sure it includes apiKey and projectId.</span>
+                    <label for="sheet-url-input">Google Apps Script Web App URL</label>
+                    <input type="url" id="sheet-url-input" placeholder="https://script.google.com/macros/s/...../exec" required>
+                    <span id="cloud-config-error" class="hidden" style="color: #DC2626; font-size: 0.78rem; font-weight: 700;">Please enter a valid Google Apps Script URL ending in /exec.</span>
                 </div>
                 <div style="display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end;">
                     <button type="button" class="btn btn-outline btn-sm" onclick="closeCloudSetupModal()">Close</button>
-                    <button type="submit" class="btn btn-maroon btn-sm">Connect Live Sync</button>
+                    <button type="submit" class="btn btn-maroon btn-sm">Update Connection</button>
                 </div>
             </form>
         </div>
@@ -898,26 +861,13 @@
     <!-- Toast Notification -->
     <div id="toast" class="toast hidden" role="status"></div>
 
-    <script type="module">
-        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-        import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
-
+    <script>
         // =========================================================================
-        // GITHUB PAGES LIVE SYNC CONFIG:
-        // Replace null below with your Firebase Web App config object so ALL phones,
-        // tablets, and computers automatically share one live scoreboard on GitHub!
-        // Example:
-        // const GITHUB_FIREBASE_CONFIG = {
-        //   apiKey: "AIzaSy...",
-        //   authDomain: "pis-whanau.firebaseapp.com",
-        //   projectId: "pis-whanau",
-        //   storageBucket: "pis-whanau.appspot.com",
-        //   messagingSenderId: "123456789",
-        //   appId: "1:123456789:web:abcdef"
-        // };
+        // GOOGLE SHEETS LIVE SYNC URL:
+        // Pre-configured with your Papatoetoe Intermediate Google Apps Script URL
+        // so every Android, iOS, and computer device syncs automatically!
         // =========================================================================
-        const GITHUB_FIREBASE_CONFIG = null;
+        const GOOGLE_SHEET_WEBAPP_URL = "https://script.google.com/macros/s/AKfycbxw45zFWRWqlcQPLe0oI3Gg_2oxFHIwTQv63csApol8cqkoxh4hV5iZ34nEL133VkVDbw/exec";
 
         const DEFAULT_ACTIVITIES = [
             { id: 'act_1', name: 'Tug of War', mode: 'place', maxPoints: 100 },
@@ -948,18 +898,9 @@
         let pendingRole = null;
         let selectedActivityId = appState.activities[0]?.id || '';
         let toastTimer = null;
-
-        // Shared Live Cloud Sync Setup (works across all phones, tablets, and computers)
-        const appId = typeof __app_id !== 'undefined' ? __app_id : 'pis-whanau-live-scoreboard';
-        let runtimeFirebaseConfig = typeof __firebase_config !== 'undefined'
-            ? JSON.parse(__firebase_config)
-            : GITHUB_FIREBASE_CONFIG;
-
-        let db = null;
-        let auth = null;
-        let currentUser = null;
-        let sharedDocRef = null;
-        let unsubscribeSnapshot = null;
+        let activeSheetUrl = GOOGLE_SHEET_WEBAPP_URL.trim();
+        let pollInterval = null;
+        let isSaving = false;
 
         function setSyncIndicator(online, text) {
             const dot = document.getElementById('sync-dot');
@@ -968,8 +909,17 @@
             if (label) label.textContent = `• ${text}`;
         }
 
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            if (!toast) return;
+            toast.textContent = msg;
+            toast.classList.remove('hidden');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => toast.classList.add('hidden'), 3600);
+        }
+
         function normalizeState(parsed) {
-            if (!parsed || typeof parsed !== 'object') {
+            if (!parsed || typeof parsed !== 'object' || parsed.empty) {
                 return JSON.parse(JSON.stringify(DEFAULT_STATE));
             }
             const houses = DEFAULT_STATE.houses.map((def, i) => {
@@ -1008,93 +958,127 @@
             };
         }
 
-        async function initLiveSync() {
-            if (!runtimeFirebaseConfig || !runtimeFirebaseConfig.apiKey || !runtimeFirebaseConfig.projectId) {
-                setSyncIndicator(false, 'Local mode (Admin can connect Live Sync for GitHub Pages)');
-                return;
-            }
+        async function fetchFromGoogleSheet() {
+            if (!activeSheetUrl || isSaving) return;
             try {
-                if (unsubscribeSnapshot) {
-                    unsubscribeSnapshot();
-                    unsubscribeSnapshot = null;
+                const res = await fetch(activeSheetUrl, { method: 'GET', cache: 'no-store' });
+                if (!res.ok) throw new Error('HTTP ' + res.status);
+                const data = await res.json();
+                if (data && data.empty) {
+                    await saveState();
+                } else if (data && data.houses) {
+                    appState = normalizeState(data);
+                    renderAll();
                 }
-                const app = initializeApp(runtimeFirebaseConfig, 'pis-live-' + Date.now());
-                auth = getAuth(app);
-                db = getFirestore(app);
-
-                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
-                    const cred = await signInWithCustomToken(auth, __initial_auth_token);
-                    currentUser = cred.user;
-                } else {
-                    const cred = await signInAnonymously(auth);
-                    currentUser = cred.user;
-                }
-
-                sharedDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'whanau_scoreboard', 'live_state');
-
-                unsubscribeSnapshot = onSnapshot(
-                    sharedDocRef,
-                    (snapshot) => {
-                        if (snapshot.exists()) {
-                            appState = normalizeState(snapshot.data());
-                            renderAll();
-                            setSyncIndicator(true, 'Live Synced Across All Devices');
-                        } else {
-                            // Seed initial shared scoreboard document if none exists yet
-                            saveState();
-                            setSyncIndicator(true, 'Live Synced Across All Devices');
-                        }
-                    },
-                    (error) => {
-                        console.error('Live sync error:', error);
-                        setSyncIndicator(false, 'Sync reconnecting...');
-                    }
-                );
+                setSyncIndicator(true, 'Live Synced with Google Sheet');
             } catch (err) {
-                console.error('Auth/Sync initialization error:', err);
-                setSyncIndicator(false, 'Sync error — check config in Admin');
+                console.error('Google Sheet fetch error:', err);
+                setSyncIndicator(false, 'Reconnecting to Google Sheet...');
             }
         }
 
-        window.openCloudSetupModal = function() {
-            document.getElementById('cloud-config-error').classList.add('hidden');
-            if (runtimeFirebaseConfig) {
-                document.getElementById('cloud-config-textarea').value = JSON.stringify(runtimeFirebaseConfig, null, 2);
+        async function saveState() {
+            if (!activeSheetUrl) return;
+            isSaving = true;
+            try {
+                await fetch(activeSheetUrl, {
+                    method: 'POST',
+                    mode: 'no-cors',
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                    body: JSON.stringify(appState)
+                });
+                setSyncIndicator(true, 'Live Synced with Google Sheet');
+            } catch (err) {
+                console.error('Google Sheet save error:', err);
+                showToast('Warning: Could not sync update to Google Sheet.');
+            } finally {
+                setTimeout(() => { isSaving = false; }, 1200);
             }
+        }
+
+        function startGoogleSheetSync() {
+            if (pollInterval) {
+                clearInterval(pollInterval);
+                pollInterval = null;
+            }
+            if (!activeSheetUrl) {
+                setSyncIndicator(false, 'Local mode (Add GOOGLE_SHEET_WEBAPP_URL to sync across devices)');
+                return;
+            }
+            setSyncIndicator(false, 'Connecting to Google Sheet...');
+            fetchFromGoogleSheet();
+            // Poll every 5 seconds so projectors and other devices stay live
+            pollInterval = setInterval(fetchFromGoogleSheet, 5000);
+        }
+
+        function openCloudSetupModal() {
+            document.getElementById('cloud-config-error').classList.add('hidden');
+            document.getElementById('sheet-url-input').value = activeSheetUrl;
             document.getElementById('cloud-modal').classList.remove('hidden');
-        };
+        }
 
-        window.closeCloudSetupModal = function() {
+        function closeCloudSetupModal() {
             document.getElementById('cloud-modal').classList.add('hidden');
-        };
+        }
 
-        window.saveCloudConfigFromModal = async function(e) {
+        function saveGoogleSheetUrlFromModal(e) {
             e.preventDefault();
-            const raw = document.getElementById('cloud-config-textarea').value.trim();
+            const url = document.getElementById('sheet-url-input').value.trim();
             const errEl = document.getElementById('cloud-config-error');
             errEl.classList.add('hidden');
 
-            try {
-                // Extract object literal even if user pasted "const firebaseConfig = { ... };"
-                const start = raw.indexOf('{');
-                const end = raw.lastIndexOf('}');
-                if (start === -1 || end === -1) throw new Error('Invalid object');
-                const objStr = raw.slice(start, end + 1)
-                    .replace(/([{,]\s*)([a-zA-Z0-9_]+)\s*:/g, '$1"$2":')
-                    .replace(/'/g, '"')
-                    .replace(/,\s*}/g, '}');
-                const parsed = JSON.parse(objStr);
-                if (!parsed.apiKey || !parsed.projectId) throw new Error('Missing keys');
-
-                runtimeFirebaseConfig = parsed;
-                closeCloudSetupModal();
-                setSyncIndicator(false, 'Connecting live sync...');
-                await initLiveSync();
-                showToast('Live sync connected! Paste this config into GITHUB_FIREBASE_CONFIG in index.html so all devices auto-connect.');
-            } catch (err) {
+            if (!url.startsWith('https://script.google.com/') || !url.endsWith('/exec')) {
                 errEl.classList.remove('hidden');
+                return;
             }
-        };
+            activeSheetUrl = url;
+            closeCloudSetupModal();
+            startGoogleSheetSync();
+            showToast('Google Sheet URL updated for this session.');
+        }
+
+        /* Role & PIN Handling */
+        function selectRole(role) {
+            if (role === 'observer') {
+                currentRole = 'observer';
+                renderAll();
+                showToast('Switched to Observer (Public View)');
+                return;
+            }
+            pendingRole = role;
+            document.getElementById('pin-modal-title').textContent =
+                role === 'admin' ? 'Enter Admin PIN' : 'Enter Teacher PIN';
+            document.getElementById('pin-modal-desc').textContent =
+                role === 'admin'
+                    ? 'Enter the Admin PIN to manage activities, rules, and reset scores.'
+                    : 'Enter the Teacher PIN to record Whānau activity results.';
+            document.getElementById('pin-input').value = '';
+            document.getElementById('pin-error').classList.add('hidden');
+            document.getElementById('pin-modal').classList.remove('hidden');
+            setTimeout(() => document.getElementById('pin-input').focus(), 50);
+        }
+
+        function closePinModal() {
+            pendingRole = null;
+            document.getElementById('pin-modal').classList.add('hidden');
+        }
+
+        function verifyPinSubmit(e) {
+            e.preventDefault();
+            const entered = document.getElementById('pin-input').value.trim();
+            const expected = pendingRole === 'admin'
+                ? appState.settings.adminPin
+                : appState.settings.teacherPin;
+
+            if (entered === expected) {
+                currentRole = pendingRole;
+                closePinModal();
+                renderAll();
+                showToast(`Unlocked ${currentRole === 'admin' ? 'Admin' : 'Teacher'} mode`);
+            } else {
+                document.getElementById('pin-error').classList.remove('hidden');
+            }
+        }
 
         /* Render Scoreboard */
         function renderScoreboard() {
@@ -1149,8 +1133,6 @@
                 return;
             }
             section.classList.remove('hidden');
-
-            document.getElementById('teacher-submode-switcher').classList.add('hidden');
 
             const selectEl = document.getElementById('activity-select');
             const submitBtn = document.getElementById('submit-score-btn');
@@ -1244,28 +1226,28 @@
             }
         }
 
-        window.updateHousePlacePreview = function(houseId) {
+        function updateHousePlacePreview(houseId) {
             const sel = document.getElementById(`house-place-select-${houseId}`);
             const tag = document.getElementById(`house-place-pts-${houseId}`);
             if (!sel || !tag) return;
             const place = Number(sel.value);
             const pts = place ? Number(appState.settings.placePoints[place] || 0) : 0;
             tag.textContent = place ? `+${pts} pts` : '0 pts';
-        };
+        }
 
-        window.handleTeacherActivityChange = function() {
+        function handleTeacherActivityChange() {
             selectedActivityId = document.getElementById('activity-select').value;
             renderTeacherPanel();
-        };
+        }
 
-        window.resetEntryForm = function() {
+        function resetEntryForm() {
             const currentAct = selectedActivityId;
             document.getElementById('score-entry-form').reset();
             selectedActivityId = currentAct;
             renderTeacherPanel();
-        };
+        }
 
-        window.handleScoreSubmit = async function(e) {
+        async function handleScoreSubmit(e) {
             e.preventDefault();
             const activeAct = appState.activities.find(a => a.id === selectedActivityId);
             if (!activeAct) {
@@ -1343,7 +1325,7 @@
             renderAll();
             await saveState();
             showToast(`Points synced for "${displayTitle}"!`);
-        };
+        }
 
         /* Admin Controls */
         function renderAdminPanel() {
@@ -1366,7 +1348,7 @@
             renderAdminActivitiesList();
         }
 
-        window.toggleNewActivityMaxField = function() {
+        function toggleNewActivityMaxField() {
             const mode = document.getElementById('new-activity-mode').value;
             const wrap = document.getElementById('new-activity-max-wrap');
             if (mode === 'direct') {
@@ -1374,7 +1356,7 @@
             } else {
                 wrap.classList.add('hidden');
             }
-        };
+        }
 
         function renderAdminActivitiesList() {
             const listEl = document.getElementById('admin-activities-list');
@@ -1411,7 +1393,7 @@
             `).join('');
         }
 
-        window.addAdminActivity = async function() {
+        async function addAdminActivity() {
             const nameInput = document.getElementById('new-activity-name');
             const modeSelect = document.getElementById('new-activity-mode');
             const maxInput = document.getElementById('new-activity-max');
@@ -1443,9 +1425,9 @@
             renderAll();
             await saveState();
             showToast(`Added "${name}" (${mode === 'place' ? 'Place System' : `Direct Points, Max ${maxPoints}`})`);
-        };
+        }
 
-        window.updateActivityMode = async function(actId, newMode) {
+        async function updateActivityMode(actId, newMode) {
             const act = appState.activities.find(a => a.id === actId);
             if (!act) return;
             act.mode = newMode === 'direct' ? 'direct' : 'place';
@@ -1453,9 +1435,9 @@
             renderAll();
             await saveState();
             showToast(`Updated "${act.name}" to ${act.mode === 'place' ? 'Place System' : `Direct Points (Max ${act.maxPoints})`}`);
-        };
+        }
 
-        window.updateActivityMaxPoints = async function(actId, newMax) {
+        async function updateActivityMaxPoints(actId, newMax) {
             const act = appState.activities.find(a => a.id === actId);
             if (!act) return;
             const parsed = Math.max(1, Math.round(Number(newMax) || 100));
@@ -1463,16 +1445,16 @@
             renderAll();
             await saveState();
             showToast(`Set max points for "${act.name}" to ${parsed}`);
-        };
+        }
 
-        window.removeAdminActivity = async function(actId) {
+        async function removeAdminActivity(actId) {
             appState.activities = appState.activities.filter(a => a.id !== actId);
             renderAll();
             await saveState();
             showToast('Activity removed.');
-        };
+        }
 
-        window.saveAdminSettings = async function() {
+        async function saveAdminSettings() {
             const subRule = document.getElementById('admin-submission-rule').value === 'single' ? 'single' : 'multiple';
             const tPin = document.getElementById('admin-teacher-pin').value.trim() || '1234';
             const aPin = document.getElementById('admin-master-pin').value.trim() || '9999';
@@ -1489,27 +1471,27 @@
 
             renderAll();
             await saveState();
-            showToast('Admin settings saved & synced to all devices!');
-        };
+            showToast('Admin settings saved & synced to Google Sheet!');
+        }
 
-        window.openClearAllModal = function() {
+        function openClearAllModal() {
             document.getElementById('clear-modal').classList.remove('hidden');
-        };
+        }
 
-        window.closeClearAllModal = function() {
+        function closeClearAllModal() {
             document.getElementById('clear-modal').classList.add('hidden');
-        };
+        }
 
-        window.confirmClearAllPoints = async function() {
+        async function confirmClearAllPoints() {
             appState.houses.forEach(h => h.points = 0);
             appState.events = [];
             closeClearAllModal();
             renderAll();
             await saveState();
             showToast('All Whānau points reset to 0 across all devices.');
-        };
+        }
 
-        window.deleteEvent = async function(eventId) {
+        async function deleteEvent(eventId) {
             const idx = appState.events.findIndex(ev => ev.id === eventId);
             if (idx === -1) return;
             const ev = appState.events[idx];
@@ -1520,7 +1502,7 @@
             renderAll();
             await saveState();
             showToast(`Removed "${ev.eventName}"`);
-        };
+        }
 
         /* Activity Feed */
         function renderFeed() {
@@ -1589,7 +1571,7 @@
         }
 
         renderAll();
-        initLiveSync();
+        startGoogleSheetSync();
     </script>
 </body>
 </html>
