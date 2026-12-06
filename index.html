@@ -695,8 +695,11 @@
 
                 <form id="score-entry-form" onsubmit="handleScoreSubmit(event)">
                     <div class="field" style="margin-bottom: 16px;">
-                        <label for="activity-name">Activity / Event Name</label>
-                        <input type="text" id="activity-name" placeholder="e.g. Tug of War, Ki-o-Rahi, Relay Race, Chant Competition" required>
+                        <label for="activity-select">Activity / Event Name</label>
+                        <select id="activity-select" onchange="handleTeacherActivityChange()" required>
+                            <!-- Populated dynamically from Admin's configured activities -->
+                        </select>
+                        <div id="activity-status-note" style="font-size: 0.78rem; color: var(--muted); font-weight: 600;"></div>
                     </div>
 
                     <!-- Place System Inputs (1st, 2nd, 3rd, 4th) -->
@@ -711,7 +714,7 @@
 
                     <div style="display: flex; flex-wrap: wrap; gap: 10px; justify-content: flex-end;">
                         <button type="button" class="btn btn-outline" onclick="resetEntryForm()">Clear Form</button>
-                        <button type="submit" class="btn btn-maroon">Submit Whānau Points</button>
+                        <button type="submit" id="submit-score-btn" class="btn btn-maroon">Submit Whānau Points</button>
                     </div>
                 </form>
             </div>
@@ -723,35 +726,42 @@
                 <div class="panel-head">
                     <div>
                         <h2 class="panel-title">Admin Control Panel</h2>
-                        <p style="font-size: 0.82rem; color: var(--muted);">Configure scoring rules, teacher input permissions, PINs, or reset all scores.</p>
+                        <p style="font-size: 0.82rem; color: var(--muted);">Manage activities, scoring types per activity, submission rules, limits, and PINs.</p>
                     </div>
                     <button type="button" class="btn btn-danger btn-sm" onclick="openClearAllModal()">Clear All Points</button>
                 </div>
 
+                <!-- Submission Rules & Direct Points Limit -->
                 <div class="form-grid" style="margin-bottom: 16px;">
                     <div class="field">
-                        <label for="admin-input-mode">Teacher Scoring Method</label>
-                        <select id="admin-input-mode">
-                            <option value="place">Place System Only (1st, 2nd, 3rd, 4th)</option>
-                            <option value="direct">Direct Points Only</option>
-                            <option value="both">Both (Teacher Can Switch)</option>
+                        <label for="admin-submission-rule">Activity Submission Mode</label>
+                <!-- Submission Rules & PIN Settings -->
+                <div class="form-grid" style="margin-bottom: 16px;">
+                    <div class="field">
+                        <label for="admin-submission-rule">Activity Submission Mode</label>
+                        <select id="admin-submission-rule">
+                            <option value="multiple">Multiple Submissions / Rounds (Auto-numbered Round 1, Round 2...)</option>
+                            <option value="single">One Submission Per Activity (Locks after 1 entry)</option>
                         </select>
                     </div>
 
-                    <div class="form-grid" style="gap: 10px;">
-                        <div class="field">
-                            <label for="admin-teacher-pin">Teacher PIN</label>
-                            <input type="text" id="admin-teacher-pin" maxlength="8" placeholder="1234">
-                        </div>
-                        <div class="field">
-                            <label for="admin-master-pin">Admin PIN</label>
-                            <input type="text" id="admin-master-pin" maxlength="8" placeholder="9999">
-                        </div>
+                    <div class="field">
+                        <label for="admin-teacher-pin">Teacher PIN</label>
+                        <input type="text" id="admin-teacher-pin" maxlength="8" placeholder="1234">
                     </div>
                 </div>
 
-                <div style="margin-bottom: 16px;">
-                    <label style="display: block; font-size: 0.82rem; font-weight: 700; margin-bottom: 8px;">Points Awarded Per Place</label>
+                <!-- Admin PIN Setting -->
+                <div class="form-grid" style="margin-bottom: 16px;">
+                    <div class="field">
+                        <label for="admin-master-pin">Admin PIN</label>
+                        <input type="text" id="admin-master-pin" maxlength="8" placeholder="9999">
+                    </div>
+                </div>
+
+                <!-- Place System Points -->
+                <div style="margin-bottom: 18px;">
+                    <label style="display: block; font-size: 0.82rem; font-weight: 700; margin-bottom: 8px;">Points Awarded Per Place (For Place-System Activities)</label>
                     <div class="form-grid-4">
                         <div class="field">
                             <label for="pts-1st">1st Place Points</label>
@@ -772,8 +782,39 @@
                     </div>
                 </div>
 
-                <div style="display: flex; flex-wrap: wrap; gap: 10px; justify-content: flex-end;">
-                    <button type="button" class="btn btn-gold" onclick="saveAdminSettings()">Save Admin Settings</button>
+                <div style="display: flex; flex-wrap: wrap; gap: 10px; justify-content: flex-end; padding-bottom: 18px; margin-bottom: 18px; border-bottom: 1px solid var(--border);">
+                    <button type="button" class="btn btn-gold" onclick="saveAdminSettings()">Save General Settings</button>
+                </div>
+
+                <!-- Manage Activities & Per-Activity Scoring Method -->
+                <div>
+                    <h3 style="font-size: 0.96rem; font-weight: 800; color: var(--maroon); margin-bottom: 6px;">Activities &amp; Scoring Type Setup</h3>
+                    <p style="font-size: 0.8rem; color: var(--muted); margin-bottom: 12px;">Add activities below and assign whether each activity uses Place System (1st–4th) or Direct Points.</p>
+
+                    <div class="form-grid" style="margin-bottom: 12px; align-items: end;">
+                        <div class="field">
+                            <label for="new-activity-name">New Activity Name</label>
+                            <input type="text" id="new-activity-name" placeholder="e.g. Tug of War, Ki-o-Rahi, Chant">
+                        </div>
+                        <div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: end;">
+                            <div class="field" style="flex: 1; min-width: 140px;">
+                                <label for="new-activity-mode">Scoring Method</label>
+                                <select id="new-activity-mode" onchange="toggleNewActivityMaxField()">
+                                    <option value="place">Place System (1st–4th)</option>
+                                    <option value="direct">Direct Points</option>
+                                </select>
+                            </div>
+                            <div id="new-activity-max-wrap" class="field hidden" style="width: 125px;">
+                                <label for="new-activity-max">Max Points</label>
+                                <input type="number" id="new-activity-max" min="1" step="1" value="100" placeholder="100">
+                            </div>
+                            <button type="button" class="btn btn-maroon" onclick="addAdminActivity()">Add Activity</button>
+                        </div>
+                    </div>
+
+                    <div id="admin-activities-list" class="feed-list">
+                        <!-- Rendered dynamically -->
+                    </div>
                 </div>
             </div>
         </section>
@@ -827,7 +868,14 @@
     <div id="toast" class="toast hidden" role="status"></div>
 
     <script>
-        const STORAGE_KEY = 'pis_whanau_scoreboard_v3';
+        const STORAGE_KEY = 'pis_whanau_scoreboard_v4';
+
+        const DEFAULT_ACTIVITIES = [
+            { id: 'act_1', name: 'Tug of War', mode: 'place', maxPoints: 100 },
+            { id: 'act_2', name: 'Ki-o-Rahi', mode: 'place', maxPoints: 100 },
+            { id: 'act_3', name: 'Whānau Chant & Spirit', mode: 'direct', maxPoints: 100 },
+            { id: 'act_4', name: 'Relay Race', mode: 'place', maxPoints: 100 }
+        ];
 
         const DEFAULT_STATE = {
             houses: [
@@ -836,8 +884,9 @@
                 { id: 'h3', name: 'Kahikatia', subtitle: 'Green Whānau', color: '#16A34A', softBg: '#F0FDF4', softText: '#166534', points: 0 },
                 { id: 'h4', name: 'Kanuka', subtitle: 'Yellow / Gold Whānau', color: '#EAB308', softBg: '#FEFCE8', softText: '#854D0E', points: 0 }
             ],
+            activities: DEFAULT_ACTIVITIES,
             settings: {
-                teacherInputMode: 'place', // 'place' | 'direct' | 'both'
+                submissionRule: 'multiple', // 'multiple' (Round 1, Round 2...) | 'single' (1 per activity)
                 placePoints: { 1: 100, 2: 75, 3: 50, 4: 25 },
                 teacherPin: '1234',
                 adminPin: '9999'
@@ -848,7 +897,7 @@
         let appState = loadState();
         let currentRole = 'observer';
         let pendingRole = null;
-        let teacherSubmode = 'place';
+        let selectedActivityId = appState.activities[0]?.id || '';
         let toastTimer = null;
 
         function loadState() {
@@ -857,27 +906,29 @@
                 if (!raw) return JSON.parse(JSON.stringify(DEFAULT_STATE));
                 const parsed = JSON.parse(raw);
 
-                const legacyNames = {
-                    'Whānau Whero': 'Totara', 'Whero': 'Totara',
-                    'Whānau Kikorangi': 'Nikau', 'Kikorangi': 'Nikau',
-                    'Whānau Kākāriki': 'Kahikatia', 'Whānau Kakariki': 'Kahikatia', 'Kākāriki': 'Kahikatia', 'Kakariki': 'Kahikatia',
-                    'Whānau Kōwhai': 'Kanuka', 'Whānau Kowhai': 'Kanuka', 'Kōwhai': 'Kanuka', 'Kowhai': 'Kanuka'
-                };
-
                 const houses = DEFAULT_STATE.houses.map((def, i) => {
                     const saved = parsed.houses && parsed.houses[i] ? parsed.houses[i] : {};
-                    const name = legacyNames[saved.name] || saved.name || def.name;
                     return {
                         ...def,
-                        name,
+                        name: saved.name || def.name,
                         points: typeof saved.points === 'number' ? saved.points : 0
                     };
                 });
 
+                const activities = Array.isArray(parsed.activities) && parsed.activities.length > 0
+                    ? parsed.activities.map((a, idx) => ({
+                        id: a.id || `act_${idx}_${Date.now()}`,
+                        name: String(a.name || 'Activity'),
+                        mode: a.mode === 'direct' ? 'direct' : 'place',
+                        maxPoints: Math.max(1, Math.round(Number(a.maxPoints ?? parsed.settings?.directMaxPoints ?? 100)))
+                    }))
+                    : JSON.parse(JSON.stringify(DEFAULT_ACTIVITIES));
+
                 return {
                     houses,
+                    activities,
                     settings: {
-                        teacherInputMode: (parsed.settings && parsed.settings.teacherInputMode) || 'place',
+                        submissionRule: parsed.settings?.submissionRule === 'single' ? 'single' : 'multiple',
                         placePoints: {
                             1: Number(parsed.settings?.placePoints?.[1] ?? 100),
                             2: Number(parsed.settings?.placePoints?.[2] ?? 75),
@@ -1015,107 +1066,172 @@
             }
             section.classList.remove('hidden');
 
-            const mode = appState.settings.teacherInputMode;
-            const switcher = document.getElementById('teacher-submode-switcher');
+            // Hide manual mode switcher since Admin configures scoring mode per activity
+            document.getElementById('teacher-submode-switcher').classList.add('hidden');
+
+            const selectEl = document.getElementById('activity-select');
+            const submitBtn = document.getElementById('submit-score-btn');
+            const noteEl = document.getElementById('activity-status-note');
             const hint = document.getElementById('teacher-mode-hint');
 
-            if (mode === 'both') {
-                switcher.classList.remove('hidden');
-                hint.textContent = 'Choose Place System (1st–4th) or Direct Points below.';
-            } else {
-                switcher.classList.add('hidden');
-                teacherSubmode = mode;
-                hint.textContent = mode === 'place'
-                    ? 'Select which Whānau finished 1st, 2nd, 3rd, and 4th.'
-                    : 'Enter the exact points scored by each Whānau.';
+            if (appState.activities.length === 0) {
+                selectEl.innerHTML = `<option value="">No activities configured (Ask Admin to add activities)</option>`;
+                submitBtn.disabled = true;
+                noteEl.textContent = '';
+                document.getElementById('place-inputs-container').classList.add('hidden');
+                document.getElementById('direct-inputs-container').classList.add('hidden');
+                return;
             }
 
-            document.getElementById('tab-place').classList.toggle('active', teacherSubmode === 'place');
-            document.getElementById('tab-direct').classList.toggle('active', teacherSubmode === 'direct');
+            if (!appState.activities.some(a => a.id === selectedActivityId)) {
+                selectedActivityId = appState.activities[0].id;
+            }
+
+            const isSingleMode = appState.settings.submissionRule === 'single';
+
+            selectEl.innerHTML = appState.activities.map(act => {
+                const count = appState.events.filter(ev => ev.activityId === act.id || ev.baseActivityName === act.name).length;
+                const locked = isSingleMode && count > 0;
+                const modeLabel = act.mode === 'place' ? 'Place System' : `Direct Pts (Max ${act.maxPoints})`;
+                const statusTag = locked ? ' [Submitted]' : (count > 0 ? ` [${count} Round${count === 1 ? '' : 's'}]` : '');
+                return `<option value="${act.id}" ${act.id === selectedActivityId ? 'selected' : ''}>${escapeHtml(act.name)} — ${modeLabel}${statusTag}</option>`;
+            }).join('');
+
+            const activeAct = appState.activities.find(a => a.id === selectedActivityId) || appState.activities[0];
+            const priorCount = appState.events.filter(ev => ev.activityId === activeAct.id || ev.baseActivityName === activeAct.name).length;
+            const isLocked = isSingleMode && priorCount > 0;
+
+            submitBtn.disabled = isLocked;
+            submitBtn.style.opacity = isLocked ? '0.5' : '1';
+            submitBtn.style.cursor = isLocked ? 'not-allowed' : 'pointer';
+
+            if (isLocked) {
+                noteEl.textContent = 'Admin has set One Submission Per Activity, and this activity has already been submitted.';
+                noteEl.style.color = '#DC2626';
+            } else if (!isSingleMode) {
+                noteEl.textContent = `This submission will be recorded as: ${activeAct.name} — Round ${priorCount + 1}`;
+                noteEl.style.color = 'var(--maroon)';
+            } else {
+                noteEl.textContent = 'One submission allowed for this activity.';
+                noteEl.style.color = 'var(--muted)';
+            }
+
+            hint.textContent = activeAct.mode === 'place'
+                ? 'Choose the placing (1st, 2nd, 3rd, or 4th) from the dropdown for each Whānau.'
+                : `Enter points scored by each Whānau (Maximum ${activeAct.maxPoints} points per Whānau).`;
 
             const placeContainer = document.getElementById('place-inputs-container');
             const directContainer = document.getElementById('direct-inputs-container');
 
-            if (teacherSubmode === 'place') {
+            if (activeAct.mode === 'place') {
                 placeContainer.classList.remove('hidden');
                 directContainer.classList.add('hidden');
-                const placeLabels = [
-                    { place: 1, label: '1st Place' },
-                    { place: 2, label: '2nd Place' },
-                    { place: 3, label: '3rd Place' },
-                    { place: 4, label: '4th Place' }
-                ];
-                placeContainer.innerHTML = placeLabels.map(p => `
-                    <div class="place-card">
-                        <div class="place-badge">
-                            <span>${p.label}</span>
-                            <span class="pts-tag">+${appState.settings.placePoints[p.place]} pts</span>
+                const pp = appState.settings.placePoints;
+                placeContainer.innerHTML = appState.houses.map(h => `
+                    <div class="place-card" style="border-color: ${h.color}55;">
+                        <div class="place-badge" style="color: ${h.softText};">
+                            <span>${escapeHtml(h.name)}</span>
+                            <span id="house-place-pts-${h.id}" class="pts-tag">0 pts</span>
                         </div>
-                        <select id="place-select-${p.place}" aria-label="${p.label} Whānau">
-                            <option value="">-- Select Whānau --</option>
-                            ${appState.houses.map(h => `<option value="${h.id}">${escapeHtml(h.name)}</option>`).join('')}
+                        <select id="house-place-select-${h.id}"
+                                aria-label="${escapeHtml(h.name)} placing"
+                                onchange="updateHousePlacePreview('${h.id}')"
+                                ${isLocked ? 'disabled' : ''}>
+                            <option value="">-- Select Place --</option>
+                            <option value="1">1st Place (+${pp[1]} pts)</option>
+                            <option value="2">2nd Place (+${pp[2]} pts)</option>
+                            <option value="3">3rd Place (+${pp[3]} pts)</option>
+                            <option value="4">4th Place (+${pp[4]} pts)</option>
                         </select>
                     </div>
                 `).join('');
             } else {
                 placeContainer.classList.add('hidden');
                 directContainer.classList.remove('hidden');
+                const maxPts = activeAct.maxPoints;
                 directContainer.innerHTML = appState.houses.map(h => `
                     <div class="place-card" style="border-color: ${h.color}55;">
                         <div class="place-badge" style="color: ${h.softText};">
                             <span>${escapeHtml(h.name)}</span>
+                            <span class="pts-tag">Max ${maxPts}</span>
                         </div>
-                        <input type="number" id="direct-pts-${h.id}" min="0" step="1" placeholder="0" aria-label="${escapeHtml(h.name)} points">
+                        <input type="number" id="direct-pts-${h.id}" min="0" max="${maxPts}" step="1" placeholder="0 – ${maxPts}" aria-label="${escapeHtml(h.name)} points" ${isLocked ? 'disabled' : ''}>
                     </div>
                 `).join('');
             }
         }
 
-        function setTeacherSubmode(submode) {
-            teacherSubmode = submode;
+        function updateHousePlacePreview(houseId) {
+            const sel = document.getElementById(`house-place-select-${houseId}`);
+            const tag = document.getElementById(`house-place-pts-${houseId}`);
+            if (!sel || !tag) return;
+            const place = Number(sel.value);
+            const pts = place ? Number(appState.settings.placePoints[place] || 0) : 0;
+            tag.textContent = place ? `+${pts} pts` : '0 pts';
+        }
+
+        function handleTeacherActivityChange() {
+            selectedActivityId = document.getElementById('activity-select').value;
             renderTeacherPanel();
         }
 
         function resetEntryForm() {
+            const currentAct = selectedActivityId;
             document.getElementById('score-entry-form').reset();
+            selectedActivityId = currentAct;
+            renderTeacherPanel();
         }
 
         function handleScoreSubmit(e) {
             e.preventDefault();
-            const eventName = document.getElementById('activity-name').value.trim();
-            if (!eventName) {
-                showToast('Please enter an activity name.');
+            const activeAct = appState.activities.find(a => a.id === selectedActivityId);
+            if (!activeAct) {
+                showToast('Please select an activity.');
+                return;
+            }
+
+            const priorCount = appState.events.filter(ev => ev.activityId === activeAct.id || ev.baseActivityName === activeAct.name).length;
+            if (appState.settings.submissionRule === 'single' && priorCount > 0) {
+                showToast(`"${activeAct.name}" has already been submitted.`);
                 return;
             }
 
             const awards = { h1: 0, h2: 0, h3: 0, h4: 0 };
 
-            if (teacherSubmode === 'place') {
-                const chosen = [];
-                for (let place = 1; place <= 4; place++) {
-                    const sel = document.getElementById(`place-select-${place}`);
-                    const houseId = sel ? sel.value : '';
-                    if (houseId) {
-                        if (chosen.includes(houseId)) {
-                            showToast('Each Whānau can only be selected once per activity.');
+            if (activeAct.mode === 'place') {
+                const usedPlaces = [];
+                let anySelected = false;
+                for (const h of appState.houses) {
+                    const sel = document.getElementById(`house-place-select-${h.id}`);
+                    const placeVal = sel && sel.value ? Number(sel.value) : 0;
+                    if (placeVal) {
+                        if (usedPlaces.includes(placeVal)) {
+                            const ordinal = ['', '1st', '2nd', '3rd', '4th'][placeVal] || `${placeVal}th`;
+                            showToast(`${ordinal} Place can only be awarded to one Whānau.`);
                             return;
                         }
-                        chosen.push(houseId);
-                        awards[houseId] += Number(appState.settings.placePoints[place] || 0);
+                        usedPlaces.push(placeVal);
+                        awards[h.id] = Number(appState.settings.placePoints[placeVal] || 0);
+                        anySelected = true;
                     }
                 }
-                if (chosen.length === 0) {
-                    showToast('Select at least one Whānau placement.');
+                if (!anySelected) {
+                    showToast('Select a placing for at least one Whānau.');
                     return;
                 }
             } else {
+                const maxPts = activeAct.maxPoints;
                 let anyPoints = false;
-                appState.houses.forEach(h => {
+                for (const h of appState.houses) {
                     const inp = document.getElementById(`direct-pts-${h.id}`);
-                    const val = inp && inp.value !== '' ? Math.max(0, Math.round(Number(inp.value))) : 0;
-                    awards[h.id] = val;
-                    if (val > 0) anyPoints = true;
-                });
+                    const rawVal = inp && inp.value !== '' ? Math.round(Number(inp.value)) : 0;
+                    if (rawVal < 0 || rawVal > maxPts) {
+                        showToast(`${h.name} points must be between 0 and ${maxPts} for ${activeAct.name}.`);
+                        return;
+                    }
+                    awards[h.id] = rawVal;
+                    if (rawVal > 0) anyPoints = true;
+                }
                 if (!anyPoints) {
                     showToast('Enter points for at least one Whānau.');
                     return;
@@ -1126,18 +1242,24 @@
                 h.points += awards[h.id];
             });
 
+            const displayTitle = appState.settings.submissionRule === 'multiple'
+                ? `${activeAct.name} — Round ${priorCount + 1}`
+                : activeAct.name;
+
             appState.events.unshift({
                 id: 'ev_' + Date.now(),
+                activityId: activeAct.id,
+                baseActivityName: activeAct.name,
                 timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-                eventName,
-                mode: teacherSubmode,
+                eventName: displayTitle,
+                mode: activeAct.mode,
                 awards
             });
 
             saveState();
             resetEntryForm();
             renderAll();
-            showToast(`Points added for "${eventName}"!`);
+            showToast(`Points added for "${displayTitle}"!`);
         }
 
         /* Admin Controls */
@@ -1149,21 +1271,130 @@
             }
             section.classList.remove('hidden');
 
-            document.getElementById('admin-input-mode').value = appState.settings.teacherInputMode;
+            document.getElementById('admin-submission-rule').value = appState.settings.submissionRule;
             document.getElementById('admin-teacher-pin').value = appState.settings.teacherPin;
             document.getElementById('admin-master-pin').value = appState.settings.adminPin;
             document.getElementById('pts-1st').value = appState.settings.placePoints[1];
             document.getElementById('pts-2nd').value = appState.settings.placePoints[2];
             document.getElementById('pts-3rd').value = appState.settings.placePoints[3];
             document.getElementById('pts-4th').value = appState.settings.placePoints[4];
+
+            toggleNewActivityMaxField();
+            renderAdminActivitiesList();
+        }
+
+        function toggleNewActivityMaxField() {
+            const mode = document.getElementById('new-activity-mode').value;
+            const wrap = document.getElementById('new-activity-max-wrap');
+            if (mode === 'direct') {
+                wrap.classList.remove('hidden');
+            } else {
+                wrap.classList.add('hidden');
+            }
+        }
+
+        function renderAdminActivitiesList() {
+            const listEl = document.getElementById('admin-activities-list');
+            if (appState.activities.length === 0) {
+                listEl.innerHTML = `<p style="font-size: 0.85rem; color: var(--muted); padding: 8px 0;">No activities added yet. Type an activity name above to add one.</p>`;
+                return;
+            }
+
+            listEl.innerHTML = appState.activities.map(act => `
+                <div class="feed-item">
+                    <div style="font-weight: 800; font-size: 0.92rem;">${escapeHtml(act.name)}</div>
+                    <div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center;">
+                        <select aria-label="Scoring method for ${escapeHtml(act.name)}"
+                                style="width: auto; padding: 6px 10px; font-size: 0.82rem;"
+                                onchange="updateActivityMode('${act.id}', this.value)">
+                            <option value="place" ${act.mode === 'place' ? 'selected' : ''}>Place System (1st–4th)</option>
+                            <option value="direct" ${act.mode === 'direct' ? 'selected' : ''}>Direct Points</option>
+                        </select>
+                        ${act.mode === 'direct' ? `
+                            <label style="display: inline-flex; align-items: center; gap: 5px; font-size: 0.8rem; font-weight: 700; color: var(--muted);">
+                                Max Pts:
+                                <input type="number"
+                                       min="1"
+                                       step="1"
+                                       value="${act.maxPoints}"
+                                       aria-label="Maximum points for ${escapeHtml(act.name)}"
+                                       style="width: 84px; padding: 6px 8px; font-size: 0.82rem;"
+                                       onchange="updateActivityMaxPoints('${act.id}', this.value)">
+                            </label>
+                        ` : ''}
+                        <button type="button" class="btn btn-outline btn-sm" style="color: #DC2626;" onclick="removeAdminActivity('${act.id}')">Remove</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function addAdminActivity() {
+            const nameInput = document.getElementById('new-activity-name');
+            const modeSelect = document.getElementById('new-activity-mode');
+            const maxInput = document.getElementById('new-activity-max');
+            const name = nameInput.value.trim();
+
+            if (!name) {
+                showToast('Please type an activity name first.');
+                return;
+            }
+
+            if (appState.activities.some(a => a.name.toLowerCase() === name.toLowerCase())) {
+                showToast('An activity with that name already exists.');
+                return;
+            }
+
+            const mode = modeSelect.value === 'direct' ? 'direct' : 'place';
+            const maxPoints = Math.max(1, Math.round(Number(maxInput.value) || 100));
+
+            const newAct = {
+                id: 'act_' + Date.now(),
+                name,
+                mode,
+                maxPoints
+            };
+
+            appState.activities.push(newAct);
+            selectedActivityId = newAct.id;
+            nameInput.value = '';
+            saveState();
+            renderAll();
+            showToast(`Added "${name}" (${mode === 'place' ? 'Place System' : `Direct Points, Max ${maxPoints}`})`);
+        }
+
+        function updateActivityMode(actId, newMode) {
+            const act = appState.activities.find(a => a.id === actId);
+            if (!act) return;
+            act.mode = newMode === 'direct' ? 'direct' : 'place';
+            if (!act.maxPoints || act.maxPoints < 1) act.maxPoints = 100;
+            saveState();
+            renderAll();
+            showToast(`Updated "${act.name}" to ${act.mode === 'place' ? 'Place System' : `Direct Points (Max ${act.maxPoints})`}`);
+        }
+
+        function updateActivityMaxPoints(actId, newMax) {
+            const act = appState.activities.find(a => a.id === actId);
+            if (!act) return;
+            const parsed = Math.max(1, Math.round(Number(newMax) || 100));
+            act.maxPoints = parsed;
+            saveState();
+            renderAll();
+            showToast(`Set max points for "${act.name}" to ${parsed}`);
+        }
+
+        function removeAdminActivity(actId) {
+            appState.activities = appState.activities.filter(a => a.id !== actId);
+            saveState();
+            renderAll();
+            showToast('Activity removed.');
         }
 
         function saveAdminSettings() {
-            const mode = document.getElementById('admin-input-mode').value;
+            const subRule = document.getElementById('admin-submission-rule').value === 'single' ? 'single' : 'multiple';
             const tPin = document.getElementById('admin-teacher-pin').value.trim() || '1234';
             const aPin = document.getElementById('admin-master-pin').value.trim() || '9999';
 
-            appState.settings.teacherInputMode = mode;
+            appState.settings.submissionRule = subRule;
             appState.settings.teacherPin = tPin;
             appState.settings.adminPin = aPin;
             appState.settings.placePoints = {
