@@ -91,7 +91,6 @@
             max-width: 100%;
             max-height: 100%;
             object-fit: contain;
-            filter: drop-shadow(0 0 6px rgba(255, 255, 255, 0.5)) drop-shadow(0 2px 5px rgba(0, 0, 0, 0.45));
         }
 
         .crest-fallback {
@@ -967,8 +966,18 @@
                 if (data && data.empty) {
                     await saveState();
                 } else if (data && data.houses) {
-                    appState = normalizeState(data);
-                    renderAll();
+                    const prevJson = JSON.stringify(appState);
+                    const nextState = normalizeState(data);
+                    if (JSON.stringify(nextState) !== prevJson) {
+                        appState = nextState;
+                        // Only update public scoreboard & feed during background sync so in-progress form entries are never wiped
+                        renderHeaderStatus();
+                        renderScoreboard();
+                        renderFeed();
+                        if (currentRole === 'admin') {
+                            renderAdminActivitiesList();
+                        }
+                    }
                 }
                 setSyncIndicator(true, 'Live Synced with Google Sheet');
             } catch (err) {
