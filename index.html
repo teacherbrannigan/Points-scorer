@@ -758,6 +758,10 @@
                         <label for="admin-master-pin">Admin PIN</label>
                         <input type="text" id="admin-master-pin" maxlength="8" placeholder="9999">
                     </div>
+                    <div class="field">
+                        <label>Multi-Device Live Sync (GitHub Pages)</label>
+                        <button type="button" class="btn btn-outline" onclick="openCloudSetupModal()">Configure Live Sync Connection</button>
+                    </div>
                 </div>
 
                 <!-- Place System Points -->
@@ -865,6 +869,32 @@
         </div>
     </div>
 
+    <!-- Live Multi-Device Cloud Setup Modal (For GitHub Pages Hosting) -->
+    <div id="cloud-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="cloud-modal-title">
+        <div class="modal-box" style="max-width: 520px;">
+            <h3 id="cloud-modal-title" style="font-size: 1.15rem; font-weight: 800; color: var(--maroon); margin-bottom: 6px;">Connect Live Multi-Device Sync</h3>
+            <p style="font-size: 0.83rem; color: var(--muted); margin-bottom: 10px;">
+                GitHub Pages hosts static files, so to let every teacher's phone update one shared scoreboard live, paste your free Google Firebase Web App config below (or paste it into <code>GITHUB_FIREBASE_CONFIG</code> in <code>index.html</code> so every visitor connects automatically).
+            </p>
+            <ol style="font-size: 0.8rem; color: var(--text); margin: 0 0 12px 18px; line-height: 1.5;">
+                <li>Go to <strong>console.firebase.google.com</strong> &rarr; Create a free project.</li>
+                <li>Enable <strong>Authentication &rarr; Anonymous</strong> and <strong>Firestore Database</strong> (Test mode).</li>
+                <li>In <strong>Project Settings &rarr; Your Apps (&lt;/&gt; Web)</strong>, copy the <code>firebaseConfig</code> object and paste it below.</li>
+            </ol>
+            <form onsubmit="saveCloudConfigFromModal(event)">
+                <div class="field" style="margin-bottom: 12px;">
+                    <label for="cloud-config-textarea">Paste <code>firebaseConfig</code> JSON or JS snippet</label>
+                    <textarea id="cloud-config-textarea" rows="6" style="width: 100%; padding: 10px; border: 2px solid var(--border); border-radius: 11px; font-family: monospace; font-size: 0.8rem;" placeholder='{&#10;  "apiKey": "AIza...",&#10;  "authDomain": "your-school.firebaseapp.com",&#10;  "projectId": "your-school",&#10;  "storageBucket": "your-school.appspot.com",&#10;  "messagingSenderId": "123456",&#10;  "appId": "1:123456:web:abc"&#10;}'></textarea>
+                    <span id="cloud-config-error" class="hidden" style="color: #DC2626; font-size: 0.78rem; font-weight: 700;">Could not read config. Make sure it includes apiKey and projectId.</span>
+                </div>
+                <div style="display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end;">
+                    <button type="button" class="btn btn-outline btn-sm" onclick="closeCloudSetupModal()">Close</button>
+                    <button type="submit" class="btn btn-maroon btn-sm">Connect Live Sync</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
     <!-- Toast Notification -->
     <div id="toast" class="toast hidden" role="status"></div>
 
@@ -872,6 +902,22 @@
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
         import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
         import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // =========================================================================
+        // GITHUB PAGES LIVE SYNC CONFIG:
+        // Replace null below with your Firebase Web App config object so ALL phones,
+        // tablets, and computers automatically share one live scoreboard on GitHub!
+        // Example:
+        // const GITHUB_FIREBASE_CONFIG = {
+        //   apiKey: "AIzaSy...",
+        //   authDomain: "pis-whanau.firebaseapp.com",
+        //   projectId: "pis-whanau",
+        //   storageBucket: "pis-whanau.appspot.com",
+        //   messagingSenderId: "123456789",
+        //   appId: "1:123456789:web:abcdef"
+        // };
+        // =========================================================================
+        const GITHUB_FIREBASE_CONFIG = null;
 
         const DEFAULT_ACTIVITIES = [
             { id: 'act_1', name: 'Tug of War', mode: 'place', maxPoints: 100 },
@@ -905,14 +951,15 @@
 
         // Shared Live Cloud Sync Setup (works across all phones, tablets, and computers)
         const appId = typeof __app_id !== 'undefined' ? __app_id : 'pis-whanau-live-scoreboard';
-        const firebaseConfig = typeof __firebase_config !== 'undefined'
+        let runtimeFirebaseConfig = typeof __firebase_config !== 'undefined'
             ? JSON.parse(__firebase_config)
-            : null;
+            : GITHUB_FIREBASE_CONFIG;
 
         let db = null;
         let auth = null;
         let currentUser = null;
         let sharedDocRef = null;
+        let unsubscribeSnapshot = null;
 
         function setSyncIndicator(online, text) {
             const dot = document.getElementById('sync-dot');
@@ -962,12 +1009,16 @@
         }
 
         async function initLiveSync() {
-            if (!firebaseConfig) {
-                setSyncIndicator(false, 'Single-device preview mode (Add Firebase config for GitHub multi-device sync)');
+            if (!runtimeFirebaseConfig || !runtimeFirebaseConfig.apiKey || !runtimeFirebaseConfig.projectId) {
+                setSyncIndicator(false, 'Local mode (Admin can connect Live Sync for GitHub Pages)');
                 return;
             }
             try {
-                const app = initializeApp(firebaseConfig);
+                if (unsubscribeSnapshot) {
+                    unsubscribeSnapshot();
+                    unsubscribeSnapshot = null;
+                }
+                const app = initializeApp(runtimeFirebaseConfig, 'pis-live-' + Date.now());
                 auth = getAuth(app);
                 db = getFirestore(app);
 
@@ -981,7 +1032,7 @@
 
                 sharedDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'whanau_scoreboard', 'live_state');
 
-                onSnapshot(
+                unsubscribeSnapshot = onSnapshot(
                     sharedDocRef,
                     (snapshot) => {
                         if (snapshot.exists()) {
@@ -1001,79 +1052,47 @@
                 );
             } catch (err) {
                 console.error('Auth/Sync initialization error:', err);
-                setSyncIndicator(false, 'Offline / Reconnecting...');
+                setSyncIndicator(false, 'Sync error — check config in Admin');
             }
         }
 
-        async function saveState() {
-            if (!db || !sharedDocRef || !currentUser) return;
-            try {
-                await setDoc(sharedDocRef, {
-                    ...appState,
-                    updatedAt: Date.now()
-                });
-            } catch (err) {
-                console.error('Could not save shared state:', err);
-                showToast('Connection issue: score could not sync. Please try again.');
+        window.openCloudSetupModal = function() {
+            document.getElementById('cloud-config-error').classList.add('hidden');
+            if (runtimeFirebaseConfig) {
+                document.getElementById('cloud-config-textarea').value = JSON.stringify(runtimeFirebaseConfig, null, 2);
             }
-        }
-
-        function showToast(msg) {
-            const el = document.getElementById('toast');
-            el.textContent = msg;
-            el.classList.remove('hidden');
-            clearTimeout(toastTimer);
-            toastTimer = setTimeout(() => el.classList.add('hidden'), 3200);
-        }
-
-        /* Role Switching & PIN Modal */
-        window.selectRole = function(role) {
-            if (role === 'observer') {
-                currentRole = 'observer';
-                renderAll();
-                showToast('Switched to Observer View');
-                return;
-            }
-            if (role === currentRole) return;
-
-            pendingRole = role;
-            const title = document.getElementById('pin-modal-title');
-            const desc = document.getElementById('pin-modal-desc');
-            const input = document.getElementById('pin-input');
-            const err = document.getElementById('pin-error');
-
-            err.classList.add('hidden');
-            input.value = '';
-
-            if (role === 'teacher') {
-                title.textContent = 'Teacher Access PIN';
-                desc.textContent = 'Enter the Teacher PIN to record Whānau activity scores (Default: 1234).';
-            } else {
-                title.textContent = 'Admin Access PIN';
-                desc.textContent = 'Enter the Admin PIN to configure scoring rules or reset points (Default: 9999).';
-            }
-
-            document.getElementById('pin-modal').classList.remove('hidden');
-            setTimeout(() => input.focus(), 50);
+            document.getElementById('cloud-modal').classList.remove('hidden');
         };
 
-        window.closePinModal = function() {
-            pendingRole = null;
-            document.getElementById('pin-modal').classList.add('hidden');
+        window.closeCloudSetupModal = function() {
+            document.getElementById('cloud-modal').classList.add('hidden');
         };
 
-        window.verifyPinSubmit = function(e) {
+        window.saveCloudConfigFromModal = async function(e) {
             e.preventDefault();
-            const entered = document.getElementById('pin-input').value.trim();
-            const expected = pendingRole === 'admin' ? appState.settings.adminPin : appState.settings.teacherPin;
+            const raw = document.getElementById('cloud-config-textarea').value.trim();
+            const errEl = document.getElementById('cloud-config-error');
+            errEl.classList.add('hidden');
 
-            if (entered === expected || (pendingRole === 'teacher' && entered === appState.settings.adminPin)) {
-                currentRole = pendingRole;
-                closePinModal();
-                renderAll();
-                showToast(currentRole === 'admin' ? 'Admin Mode Unlocked' : 'Teacher Mode Unlocked');
-            } else {
-                document.getElementById('pin-error').classList.remove('hidden');
+            try {
+                // Extract object literal even if user pasted "const firebaseConfig = { ... };"
+                const start = raw.indexOf('{');
+                const end = raw.lastIndexOf('}');
+                if (start === -1 || end === -1) throw new Error('Invalid object');
+                const objStr = raw.slice(start, end + 1)
+                    .replace(/([{,]\s*)([a-zA-Z0-9_]+)\s*:/g, '$1"$2":')
+                    .replace(/'/g, '"')
+                    .replace(/,\s*}/g, '}');
+                const parsed = JSON.parse(objStr);
+                if (!parsed.apiKey || !parsed.projectId) throw new Error('Missing keys');
+
+                runtimeFirebaseConfig = parsed;
+                closeCloudSetupModal();
+                setSyncIndicator(false, 'Connecting live sync...');
+                await initLiveSync();
+                showToast('Live sync connected! Paste this config into GITHUB_FIREBASE_CONFIG in index.html so all devices auto-connect.');
+            } catch (err) {
+                errEl.classList.remove('hidden');
             }
         };
 
