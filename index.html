@@ -547,67 +547,67 @@
         .modal-backdrop {
             position: fixed;
             inset: 0;
-                    <!-- Place System Points -->
-                    <div style="margin-bottom: 18px;">
-                        <p style="font-size: 0.8rem; color: var(--muted);">Tip: Place points (1st–4th) and Direct Point maximums are configured per activity below.</p>
-                    </div>
+            background: rgba(25, 6, 16, 0.65);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+            z-index: 100;
+        }
 
-                    <div style="display: flex; flex-wrap: wrap; gap: 10px; justify-content: flex-end; padding-bottom: 18px; margin-bottom: 18px; border-bottom: 1px solid var(--border);">
-                        <button type="button" class="btn btn-gold" onclick="saveAdminSettings()">Save General Settings</button>
-                    </div>
+        .modal-box {
+            background: #FFFFFF;
+            border-radius: 18px;
+            border-top: 6px solid var(--maroon);
+            max-width: 400px;
+            width: 100%;
+            padding: 22px;
+            box-shadow: 0 20px 45px rgba(0, 0, 0, 0.3);
+        }
 
-                    <!-- Manage Activities & Per-Activity Scoring Method -->
-                    <div>
-                        <h3 style="font-size: 0.96rem; font-weight: 800; color: var(--maroon); margin-bottom: 6px;">Activities &amp; Scoring Type Setup</h3>
-                        <p style="font-size: 0.8rem; color: var(--muted); margin-bottom: 12px;">Add activities below and assign whether each activity uses Place System (with custom 1st–4th points) or Direct Points (with custom max limit).</p>
+        .toast {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            left: 20px;
+            max-width: 420px;
+            margin: 0 auto;
+            background: var(--maroon-dark);
+            color: #FFFFFF;
+            border-left: 5px solid var(--gold);
+            padding: 13px 16px;
+            border-radius: 12px;
+            font-size: 0.88rem;
+            font-weight: 700;
+            box-shadow: 0 10px 28px rgba(0, 0, 0, 0.28);
+            z-index: 120;
+            text-align: center;
+        }
 
-                        <div style="background: #FAF8F9; border: 1px solid var(--border); border-radius: 13px; padding: 14px; margin-bottom: 14px;">
-                            <div class="form-grid" style="margin-bottom: 10px; align-items: end;">
-                                <div class="field">
-                                    <label for="new-activity-name">New Activity Name</label>
-                                    <input type="text" id="new-activity-name" placeholder="e.g. Tug of War, Ki-o-Rahi, Chant">
-                                </div>
-                                <div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: end;">
-                                    <div class="field" style="flex: 1; min-width: 140px;">
-                                        <label for="new-activity-mode">Scoring Method</label>
-                                        <select id="new-activity-mode" onchange="toggleNewActivityScoringFields()">
-                                            <option value="place">Place System (1st–4th)</option>
-                                            <option value="direct">Direct Points</option>
-                                        </select>
-                                    </div>
-                                    <div id="new-activity-max-wrap" class="field hidden" style="width: 125px;">
-                                        <label for="new-activity-max">Max Points</label>
-                                        <input type="number" id="new-activity-max" min="1" step="1" value="100" placeholder="100">
-                                    </div>
-                                </div>
-                            </div>
+        .hidden {
+            display: none !important;
+        }
+    </style>
+</head>
+<body>
 
-                            <div id="new-activity-place-wrap" class="form-grid-4" style="margin-bottom: 12px;">
-                                <div class="field">
-                                    <label for="new-pts-1st">1st Place Pts</label>
-                                    <input type="number" id="new-pts-1st" min="0" step="1" value="100">
-                                </div>
-                                <div class="field">
-                                    <label for="new-pts-2nd">2nd Place Pts</label>
-                                    <input type="number" id="new-pts-2nd" min="0" step="1" value="75">
-                                </div>
-                                <div class="field">
-                                    <label for="new-pts-3rd">3rd Place Pts</label>
-                                    <input type="number" id="new-pts-3rd" min="0" step="1" value="50">
-                                </div>
-                                <div class="field">
-                                    <label for="new-pts-4th">4th Place Pts</label>
-                                    <input type="number" id="new-pts-4th" min="0" step="1" value="25">
-                                </div>
-                            </div>
-
-                            <div style="display: flex; justify-content: flex-end;">
-                                <button type="button" class="btn btn-maroon" onclick="addAdminActivity()">Add Activity</button>
-                            </div>
-                        </div>
-
-                        <div id="admin-activities-list" class="feed-list">
-                            <!-- Rendered dynamically -->
+    <!-- Top Navigation & School Branding -->
+    <header class="app-header">
+        <div class="container">
+            <div class="header-inner">
+                <div class="brand">
+                    <div class="crest-wrap">
+                        <img src="Papatoetoe_Logo.png"
+                             alt="Papatoetoe Intermediate School Crest"
+                             class="crest-img"
+                             onerror="this.style.display='none'; document.getElementById('crest-svg-fallback').classList.remove('hidden');">
+                        <div id="crest-svg-fallback" class="crest-fallback hidden" aria-label="Papatoetoe Intermediate Crest">
+                            <svg viewBox="0 0 120 135" width="44" height="50">
+                                <path d="M60 6 L112 24 V64 C112 98 89 119 60 128 C31 119 8 98 8 64 V24 Z" fill="#4A0E2E"/>
+                                <path d="M60 44 L96 80 L60 116 L24 80 Z" fill="none" stroke="#F7D117" stroke-width="4"/>
+                                <text x="60" y="36" font-family="sans-serif" font-weight="800" font-size="8.5" fill="#FFFFFF" text-anchor="middle">WHAKA POKAI TARA</text>
+                                <text x="60" y="86" font-family="sans-serif" font-weight="900" font-size="18" fill="#F7D117" text-anchor="middle">P.I.S</text>
+                            </svg>
                         </div>
                     </div>
                     <div>
@@ -866,13 +866,13 @@
         // Pre-configured with your Papatoetoe Intermediate Google Apps Script URL
         // so every Android, iOS, and computer device syncs automatically!
         // =========================================================================
-        const DEFAULT_PLACE_POINTS = { 1: 100, 2: 75, 3: 50, 4: 25 };
+        const GOOGLE_SHEET_WEBAPP_URL = "https://script.google.com/macros/s/AKfycbxw45zFWRWqlcQPLe0oI3Gg_2oxFHIwTQv63csApol8cqkoxh4hV5iZ34nEL133VkVDbw/exec";
 
         const DEFAULT_ACTIVITIES = [
-            { id: 'act_1', name: 'Tug of War', mode: 'place', maxPoints: 100, placePoints: { 1: 100, 2: 75, 3: 50, 4: 25 } },
-            { id: 'act_2', name: 'Ki-o-Rahi', mode: 'place', maxPoints: 100, placePoints: { 1: 100, 2: 75, 3: 50, 4: 25 } },
-            { id: 'act_3', name: 'Whānau Chant & Spirit', mode: 'direct', maxPoints: 100, placePoints: { 1: 100, 2: 75, 3: 50, 4: 25 } },
-            { id: 'act_4', name: 'Relay Race', mode: 'place', maxPoints: 100, placePoints: { 1: 100, 2: 75, 3: 50, 4: 25 } }
+            { id: 'act_1', name: 'Tug of War', mode: 'place', maxPoints: 100 },
+            { id: 'act_2', name: 'Ki-o-Rahi', mode: 'place', maxPoints: 100 },
+            { id: 'act_3', name: 'Whānau Chant & Spirit', mode: 'direct', maxPoints: 100 },
+            { id: 'act_4', name: 'Relay Race', mode: 'place', maxPoints: 100 }
         ];
 
         const DEFAULT_STATE = {
@@ -922,25 +922,20 @@
                 return JSON.parse(JSON.stringify(DEFAULT_STATE));
             }
             const houses = DEFAULT_STATE.houses.map((def, i) => {
-            const legacyPlacePts = {
-                1: Number(parsed.settings?.placePoints?.[1] ?? 100),
-                2: Number(parsed.settings?.placePoints?.[2] ?? 75),
-                3: Number(parsed.settings?.placePoints?.[3] ?? 50),
-                4: Number(parsed.settings?.placePoints?.[4] ?? 25)
-            };
+                const saved = parsed.houses && parsed.houses[i] ? parsed.houses[i] : {};
+                return {
+                    ...def,
+                    name: saved.name || def.name,
+                    points: typeof saved.points === 'number' ? saved.points : 0
+                };
+            });
 
             const activities = Array.isArray(parsed.activities)
                 ? parsed.activities.map((a, idx) => ({
                     id: a.id || `act_${idx}_${Date.now()}`,
                     name: String(a.name || 'Activity'),
                     mode: a.mode === 'direct' ? 'direct' : 'place',
-                    maxPoints: Math.max(1, Math.round(Number(a.maxPoints ?? 100))),
-                    placePoints: {
-                        1: Math.max(0, Math.round(Number(a.placePoints?.[1] ?? legacyPlacePts[1]))),
-                        2: Math.max(0, Math.round(Number(a.placePoints?.[2] ?? legacyPlacePts[2]))),
-                        3: Math.max(0, Math.round(Number(a.placePoints?.[3] ?? legacyPlacePts[3]))),
-                        4: Math.max(0, Math.round(Number(a.placePoints?.[4] ?? legacyPlacePts[4])))
-                    }
+                    maxPoints: Math.max(1, Math.round(Number(a.maxPoints ?? 100)))
                 }))
                 : JSON.parse(JSON.stringify(DEFAULT_ACTIVITIES));
 
@@ -949,7 +944,12 @@
                 activities,
                 settings: {
                     submissionRule: parsed.settings?.submissionRule === 'single' ? 'single' : 'multiple',
-                    placePoints: legacyPlacePts,
+                    placePoints: {
+                        1: Number(parsed.settings?.placePoints?.[1] ?? 100),
+                        2: Number(parsed.settings?.placePoints?.[2] ?? 75),
+                        3: Number(parsed.settings?.placePoints?.[3] ?? 50),
+                        4: Number(parsed.settings?.placePoints?.[4] ?? 25)
+                    },
                     teacherPin: (parsed.settings && parsed.settings.teacherPin) || '1234',
                     adminPin: (parsed.settings && parsed.settings.adminPin) || '9999'
                 },
@@ -1010,9 +1010,8 @@
                 clearInterval(pollInterval);
                 pollInterval = null;
             }
-            const isSandboxedPreview = window.location.protocol === 'about:' || window.location.protocol === 'blob:' || window.location.hostname === '';
-            if (!activeSheetUrl || isSandboxedPreview) {
-                setSyncIndicator(false, isSandboxedPreview ? 'Preview Mode (Live sync active when hosted on GitHub)' : 'Local mode (Add GOOGLE_SHEET_WEBAPP_URL to sync across devices)');
+            if (!activeSheetUrl) {
+                setSyncIndicator(false, 'Local mode (Add GOOGLE_SHEET_WEBAPP_URL to sync across devices)');
                 return;
             }
             setSyncIndicator(false, 'Connecting to Google Sheet...');
@@ -1167,10 +1166,7 @@
             selectEl.innerHTML = appState.activities.map(act => {
                 const count = appState.events.filter(ev => ev.activityId === act.id || ev.baseActivityName === act.name).length;
                 const locked = isSingleMode && count > 0;
-                const pp = act.placePoints || DEFAULT_PLACE_POINTS;
-                const modeLabel = act.mode === 'place'
-                    ? `Place System (${pp[1]}/${pp[2]}/${pp[3]}/${pp[4]} pts)`
-                    : `Direct Pts (Max ${act.maxPoints})`;
+                const modeLabel = act.mode === 'place' ? 'Place System' : `Direct Pts (Max ${act.maxPoints})`;
                 const statusTag = locked ? ' [Submitted]' : (count > 0 ? ` [${count} Round${count === 1 ? '' : 's'}]` : '');
                 return `<option value="${act.id}" ${act.id === selectedActivityId ? 'selected' : ''}>${escapeHtml(act.name)} — ${modeLabel}${statusTag}</option>`;
             }).join('');
@@ -1204,7 +1200,7 @@
             if (activeAct.mode === 'place') {
                 placeContainer.classList.remove('hidden');
                 directContainer.classList.add('hidden');
-                const pp = activeAct.placePoints || DEFAULT_PLACE_POINTS;
+                const pp = appState.settings.placePoints;
                 placeContainer.innerHTML = appState.houses.map(h => `
                     <div class="place-card" style="border-color: ${h.color}55;">
                         <div class="place-badge" style="color: ${h.softText};">
@@ -1243,10 +1239,8 @@
             const sel = document.getElementById(`house-place-select-${houseId}`);
             const tag = document.getElementById(`house-place-pts-${houseId}`);
             if (!sel || !tag) return;
-            const activeAct = appState.activities.find(a => a.id === selectedActivityId);
-            const pp = (activeAct && activeAct.placePoints) || DEFAULT_PLACE_POINTS;
             const place = Number(sel.value);
-            const pts = place ? Number(pp[place] || 0) : 0;
+            const pts = place ? Number(appState.settings.placePoints[place] || 0) : 0;
             tag.textContent = place ? `+${pts} pts` : '0 pts';
         }
 
@@ -1281,7 +1275,6 @@
             if (activeAct.mode === 'place') {
                 const usedPlaces = [];
                 let anySelected = false;
-                const pp = activeAct.placePoints || DEFAULT_PLACE_POINTS;
                 for (const h of appState.houses) {
                     const sel = document.getElementById(`house-place-select-${h.id}`);
                     const placeVal = sel && sel.value ? Number(sel.value) : 0;
@@ -1292,7 +1285,7 @@
                             return;
                         }
                         usedPlaces.push(placeVal);
-                        awards[h.id] = Number(pp[placeVal] || 0);
+                        awards[h.id] = Number(appState.settings.placePoints[placeVal] || 0);
                         anySelected = true;
                     }
                 }
@@ -1355,21 +1348,22 @@
             document.getElementById('admin-submission-rule').value = appState.settings.submissionRule;
             document.getElementById('admin-teacher-pin').value = appState.settings.teacherPin;
             document.getElementById('admin-master-pin').value = appState.settings.adminPin;
+            document.getElementById('pts-1st').value = appState.settings.placePoints[1];
+            document.getElementById('pts-2nd').value = appState.settings.placePoints[2];
+            document.getElementById('pts-3rd').value = appState.settings.placePoints[3];
+            document.getElementById('pts-4th').value = appState.settings.placePoints[4];
 
-            toggleNewActivityScoringFields();
+            toggleNewActivityMaxField();
             renderAdminActivitiesList();
         }
 
-        function toggleNewActivityScoringFields() {
+        function toggleNewActivityMaxField() {
             const mode = document.getElementById('new-activity-mode').value;
-            const maxWrap = document.getElementById('new-activity-max-wrap');
-            const placeWrap = document.getElementById('new-activity-place-wrap');
+            const wrap = document.getElementById('new-activity-max-wrap');
             if (mode === 'direct') {
-                maxWrap.classList.remove('hidden');
-                placeWrap.classList.add('hidden');
+                wrap.classList.remove('hidden');
             } else {
-                maxWrap.classList.add('hidden');
-                placeWrap.classList.remove('hidden');
+                wrap.classList.add('hidden');
             }
         }
 
@@ -1380,53 +1374,32 @@
                 return;
             }
 
-            listEl.innerHTML = appState.activities.map(act => {
-                const pp = act.placePoints || DEFAULT_PLACE_POINTS;
-                return `
-                    <div class="feed-item" style="align-items: flex-start;">
-                        <div style="font-weight: 800; font-size: 0.94rem; padding-top: 4px;">${escapeHtml(act.name)}</div>
-                        <div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: flex-end;">
-                            <select aria-label="Scoring method for ${escapeHtml(act.name)}"
-                                    style="width: auto; padding: 6px 10px; font-size: 0.82rem;"
-                                    onchange="updateActivityMode('${act.id}', this.value)">
-                                <option value="place" ${act.mode === 'place' ? 'selected' : ''}>Place System (1st–4th)</option>
-                                <option value="direct" ${act.mode === 'direct' ? 'selected' : ''}>Direct Points</option>
-                            </select>
-                            ${act.mode === 'place' ? `
-                                <div style="display: flex; flex-wrap: wrap; gap: 6px; align-items: center;">
-                                    ${[1, 2, 3, 4].map(rank => {
-                                        const ord = ['1st', '2nd', '3rd', '4th'][rank - 1];
-                                        return `
-                                            <label style="display: inline-flex; align-items: center; gap: 4px; font-size: 0.78rem; font-weight: 700; color: var(--muted);">
-                                                ${ord}:
-                                                <input type="number"
-                                                       min="0"
-                                                       step="1"
-                                                       value="${pp[rank]}"
-                                                       aria-label="${ord} place points for ${escapeHtml(act.name)}"
-                                                       style="width: 66px; padding: 5px 6px; font-size: 0.8rem;"
-                                                       onchange="updateActivityPlacePoint('${act.id}', ${rank}, this.value)">
-                                            </label>
-                                        `;
-                                    }).join('')}
-                                </div>
-                            ` : `
-                                <label style="display: inline-flex; align-items: center; gap: 5px; font-size: 0.8rem; font-weight: 700; color: var(--muted);">
-                                    Max Pts:
-                                    <input type="number"
-                                           min="1"
-                                           step="1"
-                                           value="${act.maxPoints}"
-                                           aria-label="Maximum points for ${escapeHtml(act.name)}"
-                                           style="width: 84px; padding: 6px 8px; font-size: 0.82rem;"
-                                           onchange="updateActivityMaxPoints('${act.id}', this.value)">
-                                </label>
-                            `}
-                            <button type="button" class="btn btn-outline btn-sm" style="color: #DC2626;" onclick="removeAdminActivity('${act.id}')">Remove</button>
-                        </div>
+            listEl.innerHTML = appState.activities.map(act => `
+                <div class="feed-item">
+                    <div style="font-weight: 800; font-size: 0.92rem;">${escapeHtml(act.name)}</div>
+                    <div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center;">
+                        <select aria-label="Scoring method for ${escapeHtml(act.name)}"
+                                style="width: auto; padding: 6px 10px; font-size: 0.82rem;"
+                                onchange="updateActivityMode('${act.id}', this.value)">
+                            <option value="place" ${act.mode === 'place' ? 'selected' : ''}>Place System (1st–4th)</option>
+                            <option value="direct" ${act.mode === 'direct' ? 'selected' : ''}>Direct Points</option>
+                        </select>
+                        ${act.mode === 'direct' ? `
+                            <label style="display: inline-flex; align-items: center; gap: 5px; font-size: 0.8rem; font-weight: 700; color: var(--muted);">
+                                Max Pts:
+                                <input type="number"
+                                       min="1"
+                                       step="1"
+                                       value="${act.maxPoints}"
+                                       aria-label="Maximum points for ${escapeHtml(act.name)}"
+                                       style="width: 84px; padding: 6px 8px; font-size: 0.82rem;"
+                                       onchange="updateActivityMaxPoints('${act.id}', this.value)">
+                            </label>
+                        ` : ''}
+                        <button type="button" class="btn btn-outline btn-sm" style="color: #DC2626;" onclick="removeAdminActivity('${act.id}')">Remove</button>
                     </div>
-                `;
-            }).join('');
+                </div>
+            `).join('');
         }
 
         async function addAdminActivity() {
@@ -1447,19 +1420,12 @@
 
             const mode = modeSelect.value === 'direct' ? 'direct' : 'place';
             const maxPoints = Math.max(1, Math.round(Number(maxInput.value) || 100));
-            const placePoints = {
-                1: Math.max(0, Math.round(Number(document.getElementById('new-pts-1st').value) || 0)),
-                2: Math.max(0, Math.round(Number(document.getElementById('new-pts-2nd').value) || 0)),
-                3: Math.max(0, Math.round(Number(document.getElementById('new-pts-3rd').value) || 0)),
-                4: Math.max(0, Math.round(Number(document.getElementById('new-pts-4th').value) || 0))
-            };
 
             const newAct = {
                 id: 'act_' + Date.now(),
                 name,
                 mode,
-                maxPoints,
-                placePoints
+                maxPoints
             };
 
             appState.activities.push(newAct);
@@ -1467,7 +1433,7 @@
             nameInput.value = '';
             renderAll();
             await saveState();
-            showToast(`Added "${name}" (${mode === 'place' ? `Place: ${placePoints[1]}/${placePoints[2]}/${placePoints[3]}/${placePoints[4]}` : `Direct Points, Max ${maxPoints}`})`);
+            showToast(`Added "${name}" (${mode === 'place' ? 'Place System' : `Direct Points, Max ${maxPoints}`})`);
         }
 
         async function updateActivityMode(actId, newMode) {
@@ -1475,22 +1441,9 @@
             if (!act) return;
             act.mode = newMode === 'direct' ? 'direct' : 'place';
             if (!act.maxPoints || act.maxPoints < 1) act.maxPoints = 100;
-            if (!act.placePoints) act.placePoints = { ...DEFAULT_PLACE_POINTS };
             renderAll();
             await saveState();
             showToast(`Updated "${act.name}" to ${act.mode === 'place' ? 'Place System' : `Direct Points (Max ${act.maxPoints})`}`);
-        }
-
-        async function updateActivityPlacePoint(actId, rank, newVal) {
-            const act = appState.activities.find(a => a.id === actId);
-            if (!act) return;
-            if (!act.placePoints) act.placePoints = { ...DEFAULT_PLACE_POINTS };
-            const parsed = Math.max(0, Math.round(Number(newVal) || 0));
-            act.placePoints[rank] = parsed;
-            renderAll();
-            await saveState();
-            const ord = ['1st', '2nd', '3rd', '4th'][rank - 1];
-            showToast(`Set ${ord} place for "${act.name}" to ${parsed} pts`);
         }
 
         async function updateActivityMaxPoints(actId, newMax) {
@@ -1518,6 +1471,12 @@
             appState.settings.submissionRule = subRule;
             appState.settings.teacherPin = tPin;
             appState.settings.adminPin = aPin;
+            appState.settings.placePoints = {
+                1: Math.max(0, Number(document.getElementById('pts-1st').value) || 0),
+                2: Math.max(0, Number(document.getElementById('pts-2nd').value) || 0),
+                3: Math.max(0, Number(document.getElementById('pts-3rd').value) || 0),
+                4: Math.max(0, Number(document.getElementById('pts-4th').value) || 0)
+            };
 
             renderAll();
             await saveState();
@@ -1599,17 +1558,9 @@
             };
             document.getElementById('current-role-label').textContent = roleLabels[currentRole];
 
-            const activeAct = appState.activities.find(a => a.id === selectedActivityId) || appState.activities[0];
-            if (!activeAct) {
-                document.getElementById('status-mode-info').textContent = 'No activities configured';
-            } else if (activeAct.mode === 'place') {
-                const pp = activeAct.placePoints || DEFAULT_PLACE_POINTS;
-                document.getElementById('status-mode-info').textContent =
-                    `${activeAct.name}: 1st = ${pp[1]} | 2nd = ${pp[2]} | 3rd = ${pp[3]} | 4th = ${pp[4]}`;
-            } else {
-                document.getElementById('status-mode-info').textContent =
-                    `${activeAct.name}: Direct Points (Max ${activeAct.maxPoints})`;
-            }
+            const pp = appState.settings.placePoints;
+            document.getElementById('status-mode-info').textContent =
+                `Place Points: 1st = ${pp[1]} | 2nd = ${pp[2]} | 3rd = ${pp[3]} | 4th = ${pp[4]}`;
         }
 
         function escapeHtml(str) {
@@ -1628,16 +1579,8 @@
             renderFeed();
         }
 
-        function initApp() {
-            renderAll();
-            startGoogleSheetSync();
-        }
-
-        if (document.readyState === 'loading') {
-            document.addEventListener('DOMContentLoaded', initApp);
-        } else {
-            initApp();
-        }
+        renderAll();
+        startGoogleSheetSync();
     </script>
 </body>
 </html>
