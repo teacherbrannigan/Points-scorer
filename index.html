@@ -658,8 +658,9 @@
     <div class="status-strip">
         <div class="container status-inner">
             <div class="status-badge">
-                <span class="dot"></span>
+                <span id="sync-dot" class="dot"></span>
                 <span id="current-role-label">Mode: Observer (Public View Only)</span>
+                <span id="sync-status-text" style="font-weight: 600; color: var(--muted); font-size: 0.76rem;">• Connecting live sync...</span>
             </div>
             <div id="status-mode-info">Place Points: 1st = 100 | 2nd = 75 | 3rd = 50 | 4th = 25</div>
         </div>
@@ -867,8 +868,10 @@
     <!-- Toast Notification -->
     <div id="toast" class="toast hidden" role="status"></div>
 
-    <script>
-        const STORAGE_KEY = 'pis_whanau_scoreboard_v4';
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
         const DEFAULT_ACTIVITIES = [
             { id: 'act_1', name: 'Tug of War', mode: 'place', maxPoints: 100 },
@@ -886,7 +889,7 @@
             ],
             activities: DEFAULT_ACTIVITIES,
             settings: {
-                submissionRule: 'multiple', // 'multiple' (Round 1, Round 2...) | 'single' (1 per activity)
+                submissionRule: 'multiple',
                 placePoints: { 1: 100, 2: 75, 3: 50, 4: 25 },
                 teacherPin: '1234',
                 adminPin: '9999'
@@ -894,62 +897,124 @@
             events: []
         };
 
-        let appState = loadState();
+        let appState = JSON.parse(JSON.stringify(DEFAULT_STATE));
         let currentRole = 'observer';
         let pendingRole = null;
         let selectedActivityId = appState.activities[0]?.id || '';
         let toastTimer = null;
 
-        function loadState() {
-            try {
-                const raw = localStorage.getItem(STORAGE_KEY);
-                if (!raw) return JSON.parse(JSON.stringify(DEFAULT_STATE));
-                const parsed = JSON.parse(raw);
+        // Shared Live Cloud Sync Setup (works across all phones, tablets, and computers)
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'pis-whanau-live-scoreboard';
+        const firebaseConfig = typeof __firebase_config !== 'undefined'
+            ? JSON.parse(__firebase_config)
+            : null;
 
-                const houses = DEFAULT_STATE.houses.map((def, i) => {
-                    const saved = parsed.houses && parsed.houses[i] ? parsed.houses[i] : {};
-                    return {
-                        ...def,
-                        name: saved.name || def.name,
-                        points: typeof saved.points === 'number' ? saved.points : 0
-                    };
-                });
+        let db = null;
+        let auth = null;
+        let currentUser = null;
+        let sharedDocRef = null;
 
-                const activities = Array.isArray(parsed.activities) && parsed.activities.length > 0
-                    ? parsed.activities.map((a, idx) => ({
-                        id: a.id || `act_${idx}_${Date.now()}`,
-                        name: String(a.name || 'Activity'),
-                        mode: a.mode === 'direct' ? 'direct' : 'place',
-                        maxPoints: Math.max(1, Math.round(Number(a.maxPoints ?? parsed.settings?.directMaxPoints ?? 100)))
-                    }))
-                    : JSON.parse(JSON.stringify(DEFAULT_ACTIVITIES));
+        function setSyncIndicator(online, text) {
+            const dot = document.getElementById('sync-dot');
+            const label = document.getElementById('sync-status-text');
+            if (dot) dot.style.background = online ? '#16A34A' : '#EAB308';
+            if (label) label.textContent = `• ${text}`;
+        }
 
-                return {
-                    houses,
-                    activities,
-                    settings: {
-                        submissionRule: parsed.settings?.submissionRule === 'single' ? 'single' : 'multiple',
-                        placePoints: {
-                            1: Number(parsed.settings?.placePoints?.[1] ?? 100),
-                            2: Number(parsed.settings?.placePoints?.[2] ?? 75),
-                            3: Number(parsed.settings?.placePoints?.[3] ?? 50),
-                            4: Number(parsed.settings?.placePoints?.[4] ?? 25)
-                        },
-                        teacherPin: (parsed.settings && parsed.settings.teacherPin) || '1234',
-                        adminPin: (parsed.settings && parsed.settings.adminPin) || '9999'
-                    },
-                    events: Array.isArray(parsed.events) ? parsed.events : []
-                };
-            } catch (err) {
+        function normalizeState(parsed) {
+            if (!parsed || typeof parsed !== 'object') {
                 return JSON.parse(JSON.stringify(DEFAULT_STATE));
+            }
+            const houses = DEFAULT_STATE.houses.map((def, i) => {
+                const saved = parsed.houses && parsed.houses[i] ? parsed.houses[i] : {};
+                return {
+                    ...def,
+                    name: saved.name || def.name,
+                    points: typeof saved.points === 'number' ? saved.points : 0
+                };
+            });
+
+            const activities = Array.isArray(parsed.activities)
+                ? parsed.activities.map((a, idx) => ({
+                    id: a.id || `act_${idx}_${Date.now()}`,
+                    name: String(a.name || 'Activity'),
+                    mode: a.mode === 'direct' ? 'direct' : 'place',
+                    maxPoints: Math.max(1, Math.round(Number(a.maxPoints ?? 100)))
+                }))
+                : JSON.parse(JSON.stringify(DEFAULT_ACTIVITIES));
+
+            return {
+                houses,
+                activities,
+                settings: {
+                    submissionRule: parsed.settings?.submissionRule === 'single' ? 'single' : 'multiple',
+                    placePoints: {
+                        1: Number(parsed.settings?.placePoints?.[1] ?? 100),
+                        2: Number(parsed.settings?.placePoints?.[2] ?? 75),
+                        3: Number(parsed.settings?.placePoints?.[3] ?? 50),
+                        4: Number(parsed.settings?.placePoints?.[4] ?? 25)
+                    },
+                    teacherPin: (parsed.settings && parsed.settings.teacherPin) || '1234',
+                    adminPin: (parsed.settings && parsed.settings.adminPin) || '9999'
+                },
+                events: Array.isArray(parsed.events) ? parsed.events : []
+            };
+        }
+
+        async function initLiveSync() {
+            if (!firebaseConfig) {
+                setSyncIndicator(false, 'Single-device preview mode (Add Firebase config for GitHub multi-device sync)');
+                return;
+            }
+            try {
+                const app = initializeApp(firebaseConfig);
+                auth = getAuth(app);
+                db = getFirestore(app);
+
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    const cred = await signInWithCustomToken(auth, __initial_auth_token);
+                    currentUser = cred.user;
+                } else {
+                    const cred = await signInAnonymously(auth);
+                    currentUser = cred.user;
+                }
+
+                sharedDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'whanau_scoreboard', 'live_state');
+
+                onSnapshot(
+                    sharedDocRef,
+                    (snapshot) => {
+                        if (snapshot.exists()) {
+                            appState = normalizeState(snapshot.data());
+                            renderAll();
+                            setSyncIndicator(true, 'Live Synced Across All Devices');
+                        } else {
+                            // Seed initial shared scoreboard document if none exists yet
+                            saveState();
+                            setSyncIndicator(true, 'Live Synced Across All Devices');
+                        }
+                    },
+                    (error) => {
+                        console.error('Live sync error:', error);
+                        setSyncIndicator(false, 'Sync reconnecting...');
+                    }
+                );
+            } catch (err) {
+                console.error('Auth/Sync initialization error:', err);
+                setSyncIndicator(false, 'Offline / Reconnecting...');
             }
         }
 
-        function saveState() {
+        async function saveState() {
+            if (!db || !sharedDocRef || !currentUser) return;
             try {
-                localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+                await setDoc(sharedDocRef, {
+                    ...appState,
+                    updatedAt: Date.now()
+                });
             } catch (err) {
-                console.warn('Could not persist to localStorage:', err);
+                console.error('Could not save shared state:', err);
+                showToast('Connection issue: score could not sync. Please try again.');
             }
         }
 
@@ -962,7 +1027,7 @@
         }
 
         /* Role Switching & PIN Modal */
-        function selectRole(role) {
+        window.selectRole = function(role) {
             if (role === 'observer') {
                 currentRole = 'observer';
                 renderAll();
@@ -990,14 +1055,14 @@
 
             document.getElementById('pin-modal').classList.remove('hidden');
             setTimeout(() => input.focus(), 50);
-        }
+        };
 
-        function closePinModal() {
+        window.closePinModal = function() {
             pendingRole = null;
             document.getElementById('pin-modal').classList.add('hidden');
-        }
+        };
 
-        function verifyPinSubmit(e) {
+        window.verifyPinSubmit = function(e) {
             e.preventDefault();
             const entered = document.getElementById('pin-input').value.trim();
             const expected = pendingRole === 'admin' ? appState.settings.adminPin : appState.settings.teacherPin;
@@ -1010,7 +1075,7 @@
             } else {
                 document.getElementById('pin-error').classList.remove('hidden');
             }
-        }
+        };
 
         /* Render Scoreboard */
         function renderScoreboard() {
@@ -1066,7 +1131,6 @@
             }
             section.classList.remove('hidden');
 
-            // Hide manual mode switcher since Admin configures scoring mode per activity
             document.getElementById('teacher-submode-switcher').classList.add('hidden');
 
             const selectEl = document.getElementById('activity-select');
@@ -1161,28 +1225,28 @@
             }
         }
 
-        function updateHousePlacePreview(houseId) {
+        window.updateHousePlacePreview = function(houseId) {
             const sel = document.getElementById(`house-place-select-${houseId}`);
             const tag = document.getElementById(`house-place-pts-${houseId}`);
             if (!sel || !tag) return;
             const place = Number(sel.value);
             const pts = place ? Number(appState.settings.placePoints[place] || 0) : 0;
             tag.textContent = place ? `+${pts} pts` : '0 pts';
-        }
+        };
 
-        function handleTeacherActivityChange() {
+        window.handleTeacherActivityChange = function() {
             selectedActivityId = document.getElementById('activity-select').value;
             renderTeacherPanel();
-        }
+        };
 
-        function resetEntryForm() {
+        window.resetEntryForm = function() {
             const currentAct = selectedActivityId;
             document.getElementById('score-entry-form').reset();
             selectedActivityId = currentAct;
             renderTeacherPanel();
-        }
+        };
 
-        function handleScoreSubmit(e) {
+        window.handleScoreSubmit = async function(e) {
             e.preventDefault();
             const activeAct = appState.activities.find(a => a.id === selectedActivityId);
             if (!activeAct) {
@@ -1247,7 +1311,7 @@
                 : activeAct.name;
 
             appState.events.unshift({
-                id: 'ev_' + Date.now(),
+                id: 'ev_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
                 activityId: activeAct.id,
                 baseActivityName: activeAct.name,
                 timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
@@ -1256,11 +1320,11 @@
                 awards
             });
 
-            saveState();
             resetEntryForm();
             renderAll();
-            showToast(`Points added for "${displayTitle}"!`);
-        }
+            await saveState();
+            showToast(`Points synced for "${displayTitle}"!`);
+        };
 
         /* Admin Controls */
         function renderAdminPanel() {
@@ -1283,7 +1347,7 @@
             renderAdminActivitiesList();
         }
 
-        function toggleNewActivityMaxField() {
+        window.toggleNewActivityMaxField = function() {
             const mode = document.getElementById('new-activity-mode').value;
             const wrap = document.getElementById('new-activity-max-wrap');
             if (mode === 'direct') {
@@ -1291,7 +1355,7 @@
             } else {
                 wrap.classList.add('hidden');
             }
-        }
+        };
 
         function renderAdminActivitiesList() {
             const listEl = document.getElementById('admin-activities-list');
@@ -1328,7 +1392,7 @@
             `).join('');
         }
 
-        function addAdminActivity() {
+        window.addAdminActivity = async function() {
             const nameInput = document.getElementById('new-activity-name');
             const modeSelect = document.getElementById('new-activity-mode');
             const maxInput = document.getElementById('new-activity-max');
@@ -1357,39 +1421,39 @@
             appState.activities.push(newAct);
             selectedActivityId = newAct.id;
             nameInput.value = '';
-            saveState();
             renderAll();
+            await saveState();
             showToast(`Added "${name}" (${mode === 'place' ? 'Place System' : `Direct Points, Max ${maxPoints}`})`);
-        }
+        };
 
-        function updateActivityMode(actId, newMode) {
+        window.updateActivityMode = async function(actId, newMode) {
             const act = appState.activities.find(a => a.id === actId);
             if (!act) return;
             act.mode = newMode === 'direct' ? 'direct' : 'place';
             if (!act.maxPoints || act.maxPoints < 1) act.maxPoints = 100;
-            saveState();
             renderAll();
+            await saveState();
             showToast(`Updated "${act.name}" to ${act.mode === 'place' ? 'Place System' : `Direct Points (Max ${act.maxPoints})`}`);
-        }
+        };
 
-        function updateActivityMaxPoints(actId, newMax) {
+        window.updateActivityMaxPoints = async function(actId, newMax) {
             const act = appState.activities.find(a => a.id === actId);
             if (!act) return;
             const parsed = Math.max(1, Math.round(Number(newMax) || 100));
             act.maxPoints = parsed;
-            saveState();
             renderAll();
+            await saveState();
             showToast(`Set max points for "${act.name}" to ${parsed}`);
-        }
+        };
 
-        function removeAdminActivity(actId) {
+        window.removeAdminActivity = async function(actId) {
             appState.activities = appState.activities.filter(a => a.id !== actId);
-            saveState();
             renderAll();
+            await saveState();
             showToast('Activity removed.');
-        }
+        };
 
-        function saveAdminSettings() {
+        window.saveAdminSettings = async function() {
             const subRule = document.getElementById('admin-submission-rule').value === 'single' ? 'single' : 'multiple';
             const tPin = document.getElementById('admin-teacher-pin').value.trim() || '1234';
             const aPin = document.getElementById('admin-master-pin').value.trim() || '9999';
@@ -1404,29 +1468,29 @@
                 4: Math.max(0, Number(document.getElementById('pts-4th').value) || 0)
             };
 
-            saveState();
             renderAll();
-            showToast('Admin settings saved!');
-        }
+            await saveState();
+            showToast('Admin settings saved & synced to all devices!');
+        };
 
-        function openClearAllModal() {
+        window.openClearAllModal = function() {
             document.getElementById('clear-modal').classList.remove('hidden');
-        }
+        };
 
-        function closeClearAllModal() {
+        window.closeClearAllModal = function() {
             document.getElementById('clear-modal').classList.add('hidden');
-        }
+        };
 
-        function confirmClearAllPoints() {
+        window.confirmClearAllPoints = async function() {
             appState.houses.forEach(h => h.points = 0);
             appState.events = [];
-            saveState();
             closeClearAllModal();
             renderAll();
-            showToast('All Whānau points have been reset to 0.');
-        }
+            await saveState();
+            showToast('All Whānau points reset to 0 across all devices.');
+        };
 
-        function deleteEvent(eventId) {
+        window.deleteEvent = async function(eventId) {
             const idx = appState.events.findIndex(ev => ev.id === eventId);
             if (idx === -1) return;
             const ev = appState.events[idx];
@@ -1434,10 +1498,10 @@
                 h.points = Math.max(0, h.points - (ev.awards[h.id] || 0));
             });
             appState.events.splice(idx, 1);
-            saveState();
             renderAll();
+            await saveState();
             showToast(`Removed "${ev.eventName}"`);
-        }
+        };
 
         /* Activity Feed */
         function renderFeed() {
@@ -1506,6 +1570,7 @@
         }
 
         renderAll();
+        initLiveSync();
     </script>
 </body>
 </html>
